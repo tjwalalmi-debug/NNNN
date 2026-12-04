@@ -1,0 +1,2946 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام الكشوف المتقدم</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <style>
+        :root{--bg:#eef0f4;--surface:#fff;--border:#c8cdd5;--border-light:#e2e5ea;--fg:#1e293b;--muted:#64748b;--accent:#059669;--accent-dim:rgba(5,150,105,.07);--accent-glow:rgba(5,150,105,.12);--gold:#d97706;--danger:#dc2626;--header-bg:#f6f8fa;--hover-row:rgba(5,150,105,.04);--stripe:rgba(0,0,0,.015)}
+        *{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:'Tajawal',sans-serif;background:var(--bg);color:var(--fg);min-height:100vh;overflow-x:hidden}
+        /* زر تبديل اللغة */
+        .lang-toggle{position:absolute;top:12px;width:34px;height:34px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--accent);font-family:'Tajawal',sans-serif;font-weight:900;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;z-index:10}
+        .lang-toggle:hover{border-color:var(--accent);background:var(--accent-dim)}
+        .lang-toggle.login-lang{left:12px}
+        .lang-toggle.nav-lang{left:12px;top:50%;transform:translateY(-50%)}
+        .login-screen{position:fixed;inset:0;z-index:1000;background:var(--bg);display:flex;align-items:center;justify-content:center;transition:opacity .4s,visibility .4s}
+        .login-screen.hidden{opacity:0;visibility:hidden;pointer-events:none}
+        .login-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:44px 36px;width:92%;max-width:420px;box-shadow:0 12px 48px rgba(0,0,0,.07);text-align:center}
+        .login-logo{width:52px;height:52px;background:linear-gradient(135deg,var(--accent),#047857);border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto;box-shadow:0 4px 16px var(--accent-glow)}
+        .login-logo i{color:#fff;font-size:22px}
+        .login-card h1{font-size:26px;font-weight:900;margin:18px 0 6px}
+        .login-sub{color:var(--muted);font-size:14px;margin-bottom:28px;line-height:1.6}
+        .login-input{width:100%;padding:15px 18px;border:2px solid var(--border);border-radius:12px;font-size:20px;font-family:'Tajawal',sans-serif;font-weight:900;text-align:center;letter-spacing:3px;outline:none;transition:border-color .2s;background:var(--header-bg)}
+        .login-input:focus{border-color:var(--accent)}
+        .login-input::placeholder{letter-spacing:0;font-size:15px;font-weight:400;color:#aaa}
+        .login-btn{width:100%;padding:15px;border:none;border-radius:12px;background:linear-gradient(135deg,var(--accent),#047857);color:#fff;font-size:18px;font-weight:900;font-family:'Tajawal',sans-serif;cursor:pointer;margin-top:18px;transition:all .2s;box-shadow:0 4px 16px var(--accent-glow)}
+        .login-btn:hover{transform:translateY(-2px);box-shadow:0 6px 24px var(--accent-glow)}
+        .login-btn:active{transform:translateY(0)}
+        .login-error{color:var(--danger);font-size:13px;font-weight:700;margin-top:14px;min-height:22px}
+        .login-footer{margin-top:20px;font-size:11px;color:#bbb}
+        .top-nav{position:fixed;top:0;left:0;right:0;z-index:50;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:0 1px 6px rgba(0,0,0,.04)}
+        .nav-inner{max-width:1600px;margin:0 auto;padding:10px 20px}
+        .nav-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+        .logo-area{display:flex;align-items:center;gap:10px}
+        .logo-icon{width:34px;height:34px;background:linear-gradient(135deg,var(--accent),#047857);border-radius:9px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px var(--accent-glow)}
+        .logo-icon i{color:#fff;font-size:14px}
+        .logo-text{font-weight:900;font-size:18px}
+        .nav-right{display:flex;align-items:center;gap:12px}
+        .role-badge{padding:4px 12px;border-radius:7px;font-size:11px;font-weight:900;display:none;align-items:center;gap:5px}
+        .role-badge.sup{background:var(--accent-dim);color:var(--accent);border:1px solid rgba(5,150,105,.2)}
+        .role-badge.wrk{background:rgba(217,119,6,.08);color:var(--gold);border:1px solid rgba(217,119,6,.2)}
+        .role-badge.admin{background:rgba(217,119,6,.12);color:var(--gold);border:1px solid rgba(217,119,6,.3)}
+        .logout-btn{padding:6px 12px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-family:'Tajawal',sans-serif;font-weight:700;font-size:11px;cursor:pointer;transition:all .2s;display:none;align-items:center;gap:5px}
+        .logout-btn:hover{border-color:var(--danger);color:var(--danger)}
+        .conn-dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-left:4px;transition:background .3s}
+        .conn-dot.on{background:var(--accent);box-shadow:0 0 6px var(--accent-glow)}
+        .conn-dot.off{background:var(--danger);box-shadow:0 0 6px rgba(220,38,38,.2)}
+        .sync-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:7px;background:rgba(217,119,6,.12);color:var(--gold);border:1px solid rgba(217,119,6,.25);font-size:10px;font-weight:900;margin-right:6px;animation:syncPulse 2s ease-in-out infinite}
+        @keyframes syncPulse{0%,100%{opacity:1}50%{opacity:.6}}
+        .sync-badge i{font-size:10px}
+        .stats-bar{display:flex;align-items:center;gap:20px;font-size:13px;color:var(--muted)}
+        .stat-item{display:flex;align-items:center;gap:6px}
+        .stat-val{color:var(--accent);font-weight:700}
+        .tables-row{display:flex;gap:5px;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;padding:4px 2px 6px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+        .tbl-btn{width:52px;height:34px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-family:'Tajawal',sans-serif;font-weight:700;font-size:14px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+        .tbl-btn::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--accent);transform:scaleX(0);transition:transform .2s}
+        .tbl-btn:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}
+        .tbl-btn:hover::after{transform:scaleX(1)}
+        .tbl-btn.active{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 2px 12px var(--accent-glow);font-weight:900}
+        .tbl-btn.active::after{display:none}
+        .tbl-btn.has-data::before{content:'';position:absolute;top:4px;left:4px;width:5px;height:5px;background:var(--gold);border-radius:50%}
+        .tbl-btn.active.has-data::before{background:#fff}
+        .main-area{margin-top:120px;padding:20px;position:relative;z-index:1}
+        .table-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.06);animation:cardIn .35s ease-out;position:relative;contain:layout style paint}
+        @keyframes cardIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+        .card-header{background:var(--header-bg);padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+        .card-title{display:flex;align-items:center;gap:10px}
+        .card-title h2{font-weight:900;font-size:17px}
+        .live-dot{width:7px;height:7px;background:var(--accent);border-radius:50%;animation:livePulse 2s ease-in-out infinite}
+        @keyframes livePulse{0%,100%{opacity:1;box-shadow:0 0 0 0 var(--accent-glow)}50%{opacity:.4;box-shadow:0 0 8px 4px var(--accent-glow)}}
+        .saving-indicator{display:none;align-items:center;gap:6px;font-size:11px;color:var(--muted);font-weight:700}
+        .saving-indicator.visible{display:flex}
+        .saving-indicator i{color:var(--gold);font-size:13px}
+        .card-actions{display:flex;gap:8px}
+        .act-btn{padding:7px 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-family:'Tajawal',sans-serif;font-weight:700;font-size:12px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:6px}
+        .act-btn:hover{border-color:var(--fg);color:var(--fg)}
+        .act-btn.danger:hover{border-color:var(--danger);color:var(--danger);background:rgba(220,38,38,.04)}
+        .table-scroll{overflow-y:auto;overflow-x:auto;max-height:calc(100vh - 200px);will-change:transform,scroll-position;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scroll-behavior:auto;transform:translateZ(0)}
+        table{width:100%;border-collapse:collapse;contain:content;transform:translateZ(0)}
+        thead th{position:sticky;top:0;z-index:1;background:var(--header-bg);padding:4px 2px;font-weight:700;font-size:11px;color:var(--accent);border-bottom:2px solid var(--border);border-left:1px solid var(--border);text-align:center;white-space:nowrap;user-select:none;min-width:42px;vertical-align:middle;contain:strict}
+        thead th:first-child{border-right:1px solid var(--border);width:42px;min-width:42px;position:sticky;right:0;z-index:4;background:#f1f3f6;box-shadow:-3px 0 6px rgba(0,0,0,.05)}
+        tbody td:first-child{position:sticky;right:0;z-index:2;background:var(--surface);box-shadow:-3px 0 6px rgba(0,0,0,.04)}
+        tbody tr:nth-child(even) td:first-child{background:#fafbfc}
+        .th-vert-wrap{display:flex;flex-direction:column;align-items:center;gap:2px;padding:2px 0}
+        .th-vert-btns{display:flex;flex-direction:column;gap:1px}
+        .th-vert-label{writing-mode:vertical-rl;text-orientation:mixed;font-weight:900;font-size:11px;letter-spacing:.5px;padding:4px 0;min-height:55px;white-space:nowrap;line-height:1}
+        .th-inner{display:flex;align-items:center;justify-content:center;gap:4px}
+        .micro-btn{width:18px;height:18px;border-radius:4px;border:1px solid var(--border-light);background:var(--surface);color:var(--muted);font-size:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .12s;flex-shrink:0;contain:layout style}
+        .micro-btn.paste:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-dim)}
+        .micro-btn.copy:hover{border-color:#2563eb;color:#2563eb;background:rgba(37,99,235,.06)}
+        .micro-btn.clear:hover{border-color:var(--danger);color:var(--danger);background:rgba(220,38,38,.05)}
+        tbody tr{transition:background .08s;contain:layout style}
+        tbody tr:hover{background:var(--hover-row)}
+        tbody tr:nth-child(even){background:var(--stripe)}
+        tbody tr:nth-child(even):hover{background:var(--hover-row)}
+        tbody td{padding:0;border-left:1px solid var(--border-light);border-bottom:1px solid var(--border-light);text-align:center;height:30px;font-size:12px;contain:strict;backface-visibility:hidden}
+        tbody td:first-child{border-right:1px solid var(--border)}
+        .row-num{display:flex;align-items:center;justify-content:center;height:100%;font-weight:700;color:var(--muted);font-size:11px;background:rgba(0,0,0,.02);font-variant-numeric:tabular-nums}
+        td[contenteditable="true"]{outline:none;padding:0 3px;color:var(--fg);cursor:text;transition:none;font-variant-numeric:tabular-nums;min-width:42px;max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        td[contenteditable="true"]:focus{background:var(--accent-dim);box-shadow:inset 0 0 0 1.5px var(--accent);z-index:1;position:relative;overflow:visible;white-space:normal}
+        td[contenteditable="true"].cell-error{background:rgba(220,38,38,.06);box-shadow:inset 0 0 0 1.5px var(--danger)}
+        .cell-mi{outline:none;padding:0 3px;color:var(--gold);font-weight:900;font-variant-numeric:tabular-nums;min-width:42px;max-width:60px;background:rgba(217,119,6,.06);text-align:center;cursor:default;font-size:12px}
+        tbody tr:nth-child(even) .cell-mi{background:rgba(217,119,6,.09)}
+        /* الخانات الإضافية C1/C2/C3 لكل مادة - لون مميز */
+        thead th.th-extra{background:rgba(99,102,241,.08)}
+        thead th.th-extra .th-vert-label{color:#4f46e5}
+        .cell-rim{background:rgba(220,38,38,.04);font-weight:700;color:var(--fg)}
+        tbody tr:nth-child(even) .cell-rim{background:rgba(220,38,28,.07)}
+        td.cell-extra{background:rgba(99,102,241,.06);color:#3730a3;font-weight:700}
+        tbody tr:nth-child(even) td.cell-extra{background:rgba(99,102,241,.1)}
+        td.cell-extra:focus{background:rgba(99,102,241,.18);box-shadow:inset 0 0 0 1.5px #4f46e5}
+        .table-loader{position:absolute;inset:0;top:52px;background:rgba(255,255,255,.85);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;z-index:10;border-radius:0 0 14px 14px}
+        .table-loader.visible{display:flex}
+        .loader-content{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--muted);font-weight:700;font-size:14px}
+        .loader-content i{font-size:26px;color:var(--accent)}
+        .empty-state{text-align:center;padding:60px 20px;color:var(--muted)}
+        .empty-state i{font-size:48px;opacity:.3;display:block;margin-bottom:16px}
+        .empty-state p{font-weight:700;font-size:15px}
+        .overlay{position:fixed;inset:0;background:rgba(0,0,0,.3);backdrop-filter:blur(6px);z-index:100;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+        .overlay.visible{opacity:1;pointer-events:all}
+        .dialog{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px;width:92%;max-width:480px;transform:translateY(12px) scale(.97);transition:transform .25s cubic-bezier(.4,0,.2,1);box-shadow:0 16px 48px rgba(0,0,0,.12)}
+        .overlay.visible .dialog{transform:translateY(0) scale(1)}
+        .dialog h3{font-weight:900;font-size:17px;margin-bottom:4px}
+        .dialog p{color:var(--muted);font-size:13px;margin-bottom:14px;line-height:1.6}
+        .dialog textarea{width:100%;height:180px;background:var(--header-bg);border:1px solid var(--border);border-radius:9px;padding:10px;color:var(--fg);font-family:'Tajawal',sans-serif;font-size:13px;resize:vertical;outline:none;transition:border-color .2s;line-height:1.8}
+        .dialog textarea:focus{border-color:var(--accent)}
+        /* ===== نافذة إدخال الدرجات العمودية ===== */
+        .col-input-dialog{max-width:360px;max-height:90vh;display:flex;flex-direction:column;padding:18px 20px}
+        .col-input-header{padding-bottom:10px;border-bottom:1px solid var(--border-light);margin-bottom:10px}
+        .col-input-header h3{font-weight:900;font-size:16px;margin-bottom:2px;display:flex;align-items:center;gap:8px}
+        .col-input-header h3 i{color:var(--accent);font-size:14px}
+        .col-input-header p{color:var(--muted);font-size:12px;margin:0;line-height:1.5}
+        .col-input-toolbar{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+        .col-input-tool{padding:6px 12px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-family:'Tajawal',sans-serif;font-weight:700;font-size:12px;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:5px}
+        .col-input-tool:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-dim)}
+        .col-input-tool.danger:hover{border-color:var(--danger);color:var(--danger);background:rgba(220,38,38,.04)}
+        .col-input-count{margin-right:auto;font-size:12px;font-weight:900;color:var(--muted);background:var(--header-bg);padding:4px 10px;border-radius:7px;border:1px solid var(--border-light)}
+        .col-input-count .filled{color:var(--accent)}
+        .col-input-scroll{flex:1;overflow-y:auto;border:1px solid var(--border-light);border-radius:9px;background:var(--surface);min-height:240px;max-height:58vh;-webkit-overflow-scrolling:touch}
+        .col-input-table{width:100%;border-collapse:collapse}
+        .col-input-table thead{position:sticky;top:0;z-index:1;background:var(--header-bg)}
+        .col-input-table th{padding:7px 8px;font-size:11px;font-weight:900;color:var(--accent);border-bottom:2px solid var(--border);text-align:center;white-space:nowrap}
+        .col-input-table th:first-child{width:60px}
+        .col-input-table td{padding:0;border-bottom:1px solid var(--border-light)}
+        .col-input-table tr:last-child td{border-bottom:none}
+        .col-input-table td.ci-num{text-align:center;font-weight:700;color:var(--muted);font-size:13px;background:rgba(0,0,0,.025);font-variant-numeric:tabular-nums}
+        .col-input-table td.ci-val{padding:2px}
+        .ci-field{width:100%;padding:8px 10px;border:1.5px solid transparent;border-radius:6px;font-family:'Tajawal',sans-serif;font-size:15px;font-weight:700;text-align:center;background:var(--surface);color:var(--fg);outline:none;transition:border-color .12s,background .12s;font-variant-numeric:tabular-nums}
+        .ci-field:focus{border-color:var(--accent);background:var(--accent-dim);box-shadow:0 0 0 3px var(--accent-glow)}
+        .ci-field.has-value{border-color:rgba(5,150,105,.35);background:rgba(5,150,105,.04)}
+        .ci-field:focus.has-value{border-color:var(--accent);background:var(--accent-dim)}
+        .ci-field.cell-error{border-color:var(--danger);background:rgba(220,38,38,.08);box-shadow:0 0 0 2px rgba(220,38,38,.15)}
+        .col-input-limit{font-size:11px;color:var(--muted);font-weight:700;text-align:center;padding:2px 0 0}
+        .col-input-limit.over{color:var(--danger);font-weight:900}
+        @media(max-width:600px){.col-input-dialog{max-width:96%;padding:14px}}
+        .dialog-btns{display:flex;gap:10px;margin-top:14px}
+        .d-btn{padding:9px 22px;border-radius:9px;border:none;font-family:'Tajawal',sans-serif;font-weight:700;font-size:14px;cursor:pointer;transition:all .2s}
+        .d-btn.primary{background:var(--accent);color:#fff}
+        .d-btn.primary:hover{box-shadow:0 3px 12px var(--accent-glow);transform:translateY(-1px)}
+        .d-btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+        .d-btn.ghost:hover{border-color:var(--fg);color:var(--fg)}
+        .d-btn.red{background:var(--danger);color:#fff}
+        .d-btn.red:hover{box-shadow:0 3px 12px rgba(220,38,38,.2);transform:translateY(-1px)}
+        .d-btn:disabled{opacity:.5;cursor:not-allowed;transform:none!important;box-shadow:none!important}
+        .super-dialog{background:var(--surface);border:1px solid var(--border);border-radius:16px;width:96%;max-width:920px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.15);transform:translateY(12px) scale(.97);transition:transform .25s cubic-bezier(.4,0,.2,1)}
+        .overlay.visible .super-dialog{transform:translateY(0) scale(1)}
+        .super-header{padding:18px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+        .super-header h2{font-weight:900;font-size:19px;display:flex;align-items:center;gap:8px}
+        .super-header h2 i{color:var(--accent)}
+        .super-close{width:36px;height:36px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+        .super-close:hover{border-color:var(--danger);color:var(--danger)}
+        .super-tabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0}
+        .super-tab{flex:1;padding:12px;text-align:center;font-weight:700;font-size:14px;color:var(--muted);cursor:pointer;border:none;background:none;font-family:'Tajawal',sans-serif;transition:all .2s;border-bottom:2px solid transparent}
+        .super-tab:hover{color:var(--fg)}
+        .super-tab.active{color:var(--accent);border-bottom-color:var(--accent);background:var(--accent-dim)}
+        .super-body{padding:24px;overflow-y:auto;flex:1}
+        .super-tab-content{display:none}
+        .super-tab-content.active{display:block}
+        .no-workers{text-align:center;padding:32px;color:var(--muted);font-size:14px;font-weight:700}
+        .no-workers i{font-size:36px;display:block;margin-bottom:10px;opacity:.3}
+        .worker-card{border:1px solid var(--border);border-radius:12px;margin-bottom:10px;overflow:hidden;transition:border-color .2s}
+        .worker-card:hover{border-color:var(--accent)}
+        .worker-card-head{padding:12px 16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;background:var(--header-bg)}
+        .worker-code-area{display:flex;align-items:center;gap:10px}
+        .code-badge{background:var(--accent);color:#fff;padding:3px 12px;border-radius:7px;font-size:13px;font-weight:900;letter-spacing:1.5px}
+        .worker-tables-count{font-size:12px;color:var(--muted);font-weight:700}
+        .worker-card-actions{display:flex;align-items:center;gap:6px}
+        .wk-btn{width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+        .wk-btn.toggle:hover{border-color:var(--accent);color:var(--accent)}
+        .wk-btn.toggle.open{background:var(--accent);color:#fff;border-color:var(--accent)}
+        .wk-btn.del:hover{border-color:var(--danger);color:var(--danger);background:rgba(220,38,38,.05)}
+        .wk-btn.del.confirming{background:var(--danger);color:#fff;border-color:var(--danger);font-size:9px}
+        .wk-btn.edit:hover{border-color:#4f46e5;color:#4f46e5;background:rgba(99,102,241,.05)}
+        .edit-worker-info{padding:10px 14px;background:rgba(99,102,241,.06);border-radius:8px;margin-bottom:14px;color:var(--fg);font-size:14px;font-weight:700}
+        /* ===== نافذة التصدير ===== */
+        .export-section{margin-bottom:18px;padding:14px;background:var(--header-bg);border-radius:10px;border:1px solid var(--border-light)}
+        .export-section-title{font-size:14px;font-weight:900;color:#000;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+        .export-logo-row{display:flex;gap:14px;flex-wrap:wrap}
+        .export-logo-upload{flex:0 0 140px;text-align:center}
+        .export-file-input{font-size:11px;margin-bottom:8px;width:100%}
+        .export-logo-preview{width:90px;height:90px;border:2px dashed var(--border);border-radius:8px;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);font-size:10px;gap:4px;background:var(--surface);overflow:hidden}
+        .export-logo-preview img{max-width:100%;max-height:100%;object-fit:contain}
+        .export-header-fields{flex:1;min-width:280px}
+        .export-field-row{display:flex;gap:8px;margin-bottom:6px}
+        .export-input{flex:1;padding:8px 10px;border:1.5px solid var(--border);border-radius:7px;font-family:'Tajawal',sans-serif;font-size:12px;font-weight:700;background:var(--surface);color:var(--fg);outline:none;transition:border-color .15s}
+        .export-input:focus{border-color:var(--accent)}
+        .export-pupils-controls{display:flex;gap:18px;flex-wrap:wrap}
+        .export-radio{display:flex;align-items:center;gap:6px;font-weight:700;font-size:13px;color:var(--fg);cursor:pointer}
+        .export-radio input{width:16px;height:16px;cursor:pointer}
+        .export-type-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+        .export-type-card{display:block;background:var(--surface);border:2px solid var(--border);border-radius:10px;padding:12px;cursor:pointer;transition:all .15s;position:relative}
+        .export-type-card:hover{border-color:var(--accent)}
+        .export-type-card input{position:absolute;top:8px;left:8px;width:16px;height:16px}
+        .export-type-card:has(input:checked){border-color:var(--accent);background:var(--accent-dim);box-shadow:0 2px 10px var(--accent-glow)}
+        .export-type-content{text-align:center;padding-top:6px}
+        .export-type-title{font-size:20px;font-weight:900;color:#000}
+        .export-type-desc{font-size:11px;color:var(--muted);font-weight:700;margin:4px 0}
+        .export-type-formula{font-size:10px;color:var(--fg);font-weight:700;background:var(--header-bg);padding:3px 6px;border-radius:5px}
+        .export-coef-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+        .export-coef-item{display:flex;align-items:center;gap:6px;background:var(--surface);padding:6px 10px;border-radius:7px;border:1px solid var(--border-light)}
+        .export-coef-item label{font-weight:900;font-size:12px;color:#000;flex:1}
+        .export-coef-item input{width:50px;padding:4px 6px;border:1px solid var(--border);border-radius:5px;font-family:'Tajawal',sans-serif;font-size:12px;font-weight:700;text-align:center}
+        @media(max-width:600px){.export-type-grid{grid-template-columns:1fr}.export-logo-row{flex-direction:column}.export-logo-upload{flex:1;width:100%}}
+        .worker-details{padding:14px 16px;border-top:1px solid var(--border-light);display:none}
+        .worker-details.visible{display:block}
+        .perm-row{margin-bottom:6px;display:flex;align-items:center;gap:8px;font-size:13px}
+        .perm-tbl{font-weight:900;color:#000;min-width:80px}
+        .perm-cols{display:flex;flex-wrap:wrap;gap:4px}
+        .perm-tag{background:var(--header-bg);border:1px solid var(--border-light);padding:2px 8px;border-radius:5px;font-size:11px;font-weight:700;color:var(--muted)}
+        .form-group{margin-bottom:18px}
+        .form-label{font-weight:700;font-size:13px;color:var(--muted);margin-bottom:8px;display:block}
+        .form-input{width:100%;padding:11px 14px;border:2px solid var(--border);border-radius:9px;font-size:16px;font-family:'Tajawal',sans-serif;font-weight:700;outline:none;transition:border-color .2s;background:var(--surface);letter-spacing:1.5px;text-align:center}
+        .form-input:focus{border-color:var(--accent)}
+        .form-error{color:var(--danger);font-size:12px;font-weight:700;margin-top:6px;display:none}
+        .form-error.show{display:block}
+        .tbl-select-grid{display:flex;flex-wrap:wrap;gap:6px}
+        .tbl-sel-btn{width:46px;height:32px;border-radius:7px;border:1.5px solid var(--border);background:var(--surface);color:var(--muted);font-family:'Tajawal',sans-serif;font-weight:700;font-size:13px;cursor:pointer;transition:all .15s}
+        .tbl-sel-btn:hover{border-color:var(--accent);color:var(--accent)}
+        .tbl-sel-btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+        .col-select-box{margin-top:10px;padding:14px;background:var(--header-bg);border-radius:10px;border:1px solid var(--border-light)}
+        .col-select-title{font-weight:900;font-size:13px;color:#000;margin-bottom:8px}
+        .col-sel-grid{display:flex;flex-wrap:wrap;gap:5px}
+        .col-sel-btn{padding:5px 12px;border-radius:6px;border:1.5px solid var(--border);background:var(--surface);color:var(--muted);font-family:'Tajawal',sans-serif;font-weight:700;font-size:12px;cursor:pointer;transition:all .15s}
+        .col-sel-btn:hover{border-color:var(--accent);color:var(--accent)}
+        .col-sel-btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+        .add-wkr-btn{padding:12px 32px;border-radius:10px;border:none;background:linear-gradient(135deg,var(--accent),#047857);color:#fff;font-family:'Tajawal',sans-serif;font-weight:900;font-size:15px;cursor:pointer;transition:all .2s;margin-top:10px;box-shadow:0 4px 12px var(--accent-glow)}
+        .add-wkr-btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px var(--accent-glow)}
+        .add-wkr-btn:disabled{opacity:.5;cursor:not-allowed;transform:none!important;box-shadow:none!important}
+        .snack{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--surface);border:1px solid var(--border);color:var(--fg);padding:11px 22px;border-radius:11px;font-weight:700;font-size:13px;z-index:200;box-shadow:0 6px 24px rgba(0,0,0,.1);transition:transform .3s cubic-bezier(.4,0,.2,1);display:flex;align-items:center;gap:8px;white-space:nowrap}
+        .snack.up{transform:translateX(-50%) translateY(0)}
+        .snack.err{border-color:var(--danger)}
+        ::-webkit-scrollbar{width:7px;height:7px}
+        ::-webkit-scrollbar-track{background:var(--bg)}
+        ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+        ::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+        @media(max-width:768px){.nav-top{flex-direction:column;gap:6px;align-items:flex-start}.stats-bar{font-size:11px;gap:10px}.tbl-btn{width:42px;height:30px;font-size:12px;flex-shrink:0}.main-area{padding:12px;margin-top:150px}.card-header{padding:10px 14px}.super-dialog{width:100%;max-height:95vh;border-radius:0}.nav-right{flex-wrap:wrap;gap:8px}}
+        @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+
+<!-- شاشة الدخول -->
+<div class="login-screen" id="loginScreen">
+    <button class="lang-toggle login-lang" id="loginLangBtn" onclick="toggleLang()" title="Français">FR</button>
+    <div class="login-card">
+        <div class="login-logo"><i class="fas fa-layer-group"></i></div>
+        <h1 data-i18n="appTitle">نظام الكشوف</h1>
+        <p class="login-sub" data-i18n="loginSub">أدخل كود الدخول للمتابعة</p>
+        <input type="text" class="login-input" id="loginInput" data-i18n-ph="loginPlaceholder" placeholder="أدخل الكود هنا" autocomplete="off" spellcheck="false">
+        <button class="login-btn" onclick="handleLogin()"><i class="fas fa-arrow-right-to-bracket"></i>&nbsp; <span data-i18n="loginBtn">دخول</span></button>
+        <div class="login-error" id="loginError"></div>
+        <div class="login-footer" data-i18n="loginFooter">جميع البيانات محفوظة ومزامنة تلقائياً</div>
+    </div>
+</div>
+
+<!-- شريط التنقل -->
+<nav class="top-nav" id="topNav" style="display:none">
+    <div class="nav-inner">
+        <div class="nav-top">
+            <div class="logo-area" style="position:relative">
+                <button class="lang-toggle nav-lang" id="navLangBtn" onclick="toggleLang()" title="Français">FR</button>
+                <div class="logo-icon"><i class="fas fa-layer-group"></i></div>
+                <span class="logo-text" data-i18n="appTitle">نظام الكشوف</span>
+                <span class="conn-dot off" id="connDot"></span>
+                <span class="sync-badge" id="syncBadge" style="display:none"><i class="fas fa-cloud-arrow-up"></i><span id="syncBadgeCount">0</span></span>
+            </div>
+            <div class="nav-right">
+                <span class="role-badge admin" id="roleAdmin"><i class="fas fa-crown"></i><span data-i18n="roleAdmin">مشرف رئيسي</span></span>
+                <span class="role-badge sup" id="roleSup"><i class="fas fa-shield-halved"></i><span data-i18n="roleSup">مشرف</span></span>
+                <span class="role-badge wrk" id="roleWrk"><i class="fas fa-user"></i><span data-i18n="roleWorker">عامل</span></span>
+                <button class="logout-btn" id="logoutBtn" onclick="logout()"><i class="fas fa-right-from-bracket"></i><span data-i18n="logout">خروج</span></button>
+                <div class="stats-bar">
+                    <div class="stat-item"><i class="fas fa-door-open" style="font-size:11px"></i><span data-i18n="statClass">الفصل</span><span class="stat-val" id="statTable">1</span></div>
+                    <div class="stat-item"><i class="fas fa-pen" style="font-size:11px"></i><span data-i18n="statFilled">مملوء</span><span class="stat-val" id="statFilled">0</span></div>
+                    <div class="stat-item"><i class="fas fa-database" style="font-size:11px"></i><span data-i18n="statTotal">إجمالي</span><span class="stat-val" id="statTotal">0</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="tables-row" id="tablesRow" role="tablist"></div>
+    </div>
+</nav>
+
+<!-- منطقة الفصل -->
+<main class="main-area" id="mainArea" style="display:none">
+    <div class="table-card" id="tableCard">
+        <div class="card-header">
+            <div class="card-title">
+                <h2 id="cardTitle" data-i18n-vars="classTitle">الفصل رقم 1</h2>
+                <div class="live-dot"></div>
+                <div class="saving-indicator" id="savingInd"><i class="fas fa-cloud-arrow-up"></i><span>جاري الحفظ...</span></div>
+            </div>
+            <div class="card-actions">
+                <button class="act-btn" id="manageSupBtn" onclick="openSupervisorsPanel()" style="display:none"><i class="fas fa-user-tie"></i><span data-i18n="manageSup">إدارة المشرفين</span></button>
+                <button class="act-btn" id="manageBtn" onclick="openSuperPanel()" style="display:none"><i class="fas fa-users-gear"></i><span data-i18n="manageWorkers">إدارة العمال</span></button>
+                <button class="act-btn" id="exportBtn" onclick="openExportDialog()"><i class="fas fa-file-export"></i><span data-i18n="export">تصدير</span></button>
+                <button class="act-btn danger" onclick="openConfirmClear()"><i class="fas fa-trash-alt"></i><span data-i18n="clear">مسح</span></button>
+            </div>
+        </div>
+        <div class="table-scroll" id="tableScroll">
+            <table id="dataTable" role="grid"><thead><tr id="tHead"></tr></thead><tbody id="tBody"></tbody></table>
+        </div>
+        <div class="table-loader" id="tableLoader"><div class="loader-content"><i class="fas fa-spinner fa-spin"></i><span>جاري التحميل...</span></div></div>
+        <div class="empty-state" id="emptyState" style="display:none"><i class="fas fa-lock"></i><p data-i18n="noClasses">لا توجد فصول مخصصة لك</p></div>
+    </div>
+</main>
+
+<!-- لوحة إدارة المشرفين -->
+<div class="overlay" id="supervisorsOverlay">
+    <div class="super-dialog">
+        <div class="super-header">
+            <h2><i class="fas fa-user-tie"></i><span data-i18n="manageSup">إدارة المشرفين</span></h2>
+            <button class="super-close" onclick="closeOverlay('supervisorsOverlay')"><i class="fas fa-xmark"></i></button>
+        </div>
+        <div class="super-tabs">
+            <button class="super-tab active" onclick="switchSupervisorsTab('list',this)"><span data-i18n="supervisorsList">المشرفون المسجلون</span></button>
+            <button class="super-tab" onclick="switchSupervisorsTab('add',this)"><span data-i18n="addSupervisor">إضافة مشرف جديد</span></button>
+        </div>
+        <div class="super-body">
+            <div class="super-tab-content active" id="supTabList"></div>
+            <div class="super-tab-content" id="supTabAdd"></div>
+        </div>
+    </div>
+</div>
+
+<!-- لوحة إدارة العمال -->
+<div class="overlay" id="superOverlay">
+    <div class="super-dialog">
+        <div class="super-header">
+            <h2><i class="fas fa-users-gear"></i><span data-i18n="manageWorkers">إدارة العمال</span></h2>
+            <button class="super-close" onclick="closeSuperPanel()"><i class="fas fa-xmark"></i></button>
+        </div>
+        <div class="super-tabs">
+            <button class="super-tab active" onclick="switchSuperTab('list',this)"><span data-i18n="workersList">العمال المسجلين</span></button>
+            <button class="super-tab" onclick="switchSuperTab('add',this)"><span data-i18n="addWorker">إضافة عامل جديد</span></button>
+        </div>
+        <div class="super-body">
+            <div class="super-tab-content active" id="tabList"></div>
+            <div class="super-tab-content" id="tabAdd"></div>
+        </div>
+    </div>
+</div>
+
+<!-- نافذة التصدير PDF -->
+<div class="overlay" id="exportOverlay">
+    <div class="dialog" style="max-width:820px;max-height:90vh;display:flex;flex-direction:column">
+        <div class="super-header" style="padding:16px 20px">
+            <h2 style="font-size:17px"><i class="fas fa-file-pdf" style="color:var(--accent)"></i><span data-i18n="exportGradesPDF">تصدير كشوف الدرجات (PDF)</span></h2>
+            <button class="super-close" onclick="closeOverlay('exportOverlay')"><i class="fas fa-xmark"></i></button>
+        </div>
+        <div id="exportBody" style="padding:20px;overflow-y:auto;flex:1">
+            <!-- رأسية الكشف -->
+            <div class="export-section">
+                <h3 class="export-section-title"><i class="fas fa-heading"></i> <span data-i18n="reportHeader">رأسية الكشف</span></h3>
+                <div class="export-logo-row">
+                    <div class="export-logo-upload">
+                        <label class="form-label">شعار (1سم × 1سم في الوسط)</label>
+                        <input type="file" id="exportLogo" accept="image/*" class="export-file-input">
+                        <div id="exportLogoPreview" class="export-logo-preview"><i class="fas fa-image"></i><span data-i18n="noImage">لا توجد صورة</span></div>
+                    </div>
+                    <div class="export-header-fields">
+                        <div class="export-field-row">
+                            <input type="text" id="hdrRight1" value="الجمهورية الإسلامية الموريتانية" placeholder="العبارة اليمنى 1" class="export-input">
+                            <input type="text" id="hdrLeft1" value="République Islamique de Mauritanie" placeholder="العبارة اليسرى 1" class="export-input">
+                        </div>
+                        <div class="export-field-row">
+                            <input type="text" id="hdrRight2" value="وزارة التربية وإصلاح النظام التعليمي" placeholder="العبارة اليمنى 2" class="export-input">
+                            <input type="text" id="hdrLeft2" value="Ministère de l'Éducation et de la Réforme du Système Éducatif" placeholder="العبارة اليسرى 2" class="export-input">
+                        </div>
+                        <div class="export-field-row">
+                            <input type="text" id="hdrRight3" value="الولاية:" placeholder="العبارة اليمنى 3" class="export-input">
+                            <input type="text" id="hdrLeft3" value="Wilaya:" placeholder="العبارة اليسرى 3" class="export-input">
+                        </div>
+                        <div class="export-field-row">
+                            <input type="text" id="hdrRight4" value="المقاطعة:" placeholder="العبارة اليمنى 4" class="export-input">
+                            <input type="text" id="hdrLeft4" value="Moughataa:" placeholder="العبارة اليسرى 4" class="export-input">
+                        </div>
+                        <div class="export-field-row">
+                            <input type="text" id="hdrRight5" value="المؤسسة:" placeholder="العبارة اليمنى 5" class="export-input">
+                            <input type="text" id="hdrLeft5" value="Établissement:" placeholder="العبارة اليسرى 5" class="export-input">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- السنة الدراسية -->
+            <div class="export-section">
+                <h3 class="export-section-title"><i class="fas fa-calendar"></i> <span data-i18n="schoolYear">السنة الدراسية</span></h3>
+                <input type="text" id="exportYear" value="2024 / 2025" class="export-input" style="max-width:240px">
+            </div>
+
+            <!-- اسم الفصل -->
+            <div class="export-section">
+                <h3 class="export-section-title"><i class="fas fa-door-open"></i> <span data-i18n="className">اسم الفصل</span></h3>
+                <input type="text" id="exportClassName" value="" data-i18n-ph="classNamePlaceholder" placeholder="اكتب اسم الفصل هنا (مثال: السادس ابتدائي)" class="export-input" style="max-width:300px">
+            </div>
+
+            <!-- اختيار التلاميذ -->
+            <div class="export-section">
+                <h3 class="export-section-title"><i class="fas fa-users"></i> <span data-i18n="pupilsExport">التلاميذ المراد تصدير نتائجهم</span></h3>
+                <div id="exportPupilRange" style="display:flex;margin-top:10px;align-items:center;gap:10px;flex-wrap:wrap">
+                    <span data-i18n="fromPupil">من التلميذ رقم:</span>
+                    <input type="number" id="exportFrom" min="1" max="100" value="1" class="export-input" style="width:80px">
+                    <span data-i18n="toPupil">إلى التلميذ رقم:</span>
+                    <input type="number" id="exportTo" min="1" max="100" value="100" class="export-input" style="width:80px">
+                </div>
+            </div>
+
+            <!-- اختيار نوع التصدير -->
+            <div class="export-section">
+                <h3 class="export-section-title"><i class="fas fa-list-check"></i> <span data-i18n="exportType">نوع التصدير</span></h3>
+                <div class="export-type-grid">
+                    <label class="export-type-card">
+                        <input type="radio" name="exportType" value="C1" checked>
+                        <div class="export-type-content"><div class="export-type-title">C1</div><div class="export-type-desc">MI + C1</div><div class="export-type-formula">المجموع = (MI+C1)/4 × الضارب</div></div>
+                    </label>
+                    <label class="export-type-card">
+                        <input type="radio" name="exportType" value="C2">
+                        <div class="export-type-content"><div class="export-type-title">C2</div><div class="export-type-desc">MI + C1 + C2</div><div class="export-type-formula">المجموع = (MI+C1+C2)/6 × الضارب</div></div>
+                    </label>
+                    <label class="export-type-card">
+                        <input type="radio" name="exportType" value="C3">
+                        <div class="export-type-content"><div class="export-type-title">C3</div><div class="export-type-desc">MI + C1 + C2 + C3</div><div class="export-type-formula">المجموع = (MI+C1+C2+C3)/9 × الضارب</div></div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- ضوارب المواد -->
+            <div class="export-section">
+                <h3 class="export-section-title"><i class="fas fa-calculator"></i> <span data-i18n="subjectCoef">ضارب كل مادة</span></h3>
+                <div class="export-coef-grid" id="exportCoefGrid"></div>
+            </div>
+
+            <div style="display:flex;gap:10px;margin-top:14px;justify-content:center">
+                <button class="add-wkr-btn" onclick="generatePDF()" style="background:linear-gradient(135deg,#dc2626,#b91c1c)"><i class="fas fa-file-pdf"></i>&nbsp; <span data-i18n="generatePDF">توليد PDF</span></button>
+                <button class="d-btn ghost" onclick="closeOverlay('exportOverlay')"><span data-i18n="close">إغلاق</span></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- نافذة تصدير العامل PDF -->
+<div class="overlay" id="workerExportOverlay">
+    <div class="dialog" style="max-width:560px;max-height:88vh;display:flex;flex-direction:column">
+        <div class="super-header" style="padding:16px 20px">
+            <h2 style="font-size:17px"><i class="fas fa-file-pdf" style="color:var(--accent)"></i><span data-i18n="workerExportTitle">تصدير كشف العامل (PDF)</span></h2>
+            <button class="super-close" onclick="closeOverlay('workerExportOverlay')"><i class="fas fa-xmark"></i></button>
+        </div>
+        <div style="padding:20px;overflow-y:auto;flex:1">
+            <div class="export-section">
+                <h3 class="export-section-title"><i class="fas fa-building"></i> <span data-i18n="institutionName">اسم المؤسسة</span></h3>
+                <input type="text" id="workerExportInstitutionName" value="" data-i18n-ph="institutionPlaceholder" placeholder="اكتب اسم المؤسسة (مثال: مدرسة النور)" class="export-input" style="max-width:100%;font-size:14px">
+            </div>
+            <div class="export-section">
+                <h3 class="export-section-title"><i class="fas fa-user"></i> <span data-i18n="teacherName">اسم الأستاذ</span></h3>
+                <input type="text" id="workerExportTeacherName" value="" data-i18n-ph="teacherPlaceholder" placeholder="اكتب اسم الأستاذ" class="export-input" style="max-width:100%;font-size:14px">
+            </div>
+            <div class="export-section">
+                <h3 class="export-section-title"><i class="fas fa-door-open"></i> <span data-i18n="className">اسم الفصل</span></h3>
+                <input type="text" id="workerExportClassName" value="" data-i18n-ph="classNamePlaceholder" placeholder="اكتب اسم الفصل (مثال: السادس ابتدائي)" class="export-input" style="max-width:100%;font-size:14px">
+            </div>
+            <div class="export-section">
+                <h3 class="export-section-title"><i class="fas fa-calendar"></i> <span data-i18n="schoolYear">السنة الدراسية</span></h3>
+                <input type="text" id="workerExportSchoolYear" value="" data-i18n-ph="yearPlaceholder" placeholder="اكتب السنة الدراسية (مثال: 2024 / 2025)" class="export-input" style="max-width:100%;font-size:14px">
+            </div>
+            <div class="export-section">
+                <h3 class="export-section-title"><i class="fas fa-calculator"></i> <span data-i18n="subjectCoef">ضارب كل مادة</span></h3>
+                <p style="font-size:11px;color:var(--muted);margin-bottom:8px;font-weight:700" data-i18n="coefHint">الضارب هو المعامل المستخدم في حساب المعدل والمجموع عند تصدير C1 أو C2 أو C3</p>
+                <div class="export-coef-grid" id="workerExportCoefGrid"></div>
+            </div>
+            <div style="display:flex;gap:10px;margin-top:14px;justify-content:center">
+                <button class="add-wkr-btn" id="workerGenerateBtn" onclick="generateWorkerPDF()" style="background:linear-gradient(135deg,#dc2626,#b91c1c)"><i class="fas fa-file-pdf"></i>&nbsp; <span data-i18n="generatePDF">توليد PDF</span></button>
+                <button class="d-btn ghost" onclick="closeOverlay('workerExportOverlay')"><span data-i18n="close">إغلاق</span></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- نافذة إدخال الدرجات العمودية -->
+<div class="overlay" id="pasteOverlay">
+    <div class="dialog col-input-dialog">
+        <div class="col-input-header">
+            <h3><i class="fas fa-keyboard"></i><span id="pasteTitle" data-i18n="enterGrades">إدخال الدرجات</span></h3>
+            <p id="pasteDesc" data-i18n="enterGradesDesc">أدخل الدرجات في الحقول أدناه (استخدم Enter أو الأسهم للتنقل)، ثم اضغط حفظ لتخزينها دفعة واحدة في العمود</p>
+            <div class="col-input-limit" id="colInputLimit"></div>
+        </div>
+        <div class="col-input-toolbar">
+            <button class="col-input-tool" id="colPasteClipBtn" onclick="fillInputsFromClipboard()" title="لصق من الحافظة"><i class="fas fa-paste"></i><span data-i18n="pasteFromClipboard">لصق من الحافظة</span></button>
+            <button class="col-input-tool danger" onclick="clearAllColInputs()" title="مسح الحقول"><i class="fas fa-eraser"></i><span data-i18n="clearFields">مسح الحقول</span></button>
+            <span class="col-input-count"><span class="filled" id="colInputFilled">0</span> / <span id="colInputTotal">0</span></span>
+        </div>
+        <div class="col-input-scroll" id="colInputScroll">
+            <table class="col-input-table">
+                <thead>
+                    <tr>
+                        <th data-i18n="colNum">#</th>
+                        <th id="colInputValHead" data-i18n="colValue">القيمة</th>
+                    </tr>
+                </thead>
+                <tbody id="colInputBody"></tbody>
+            </table>
+        </div>
+        <div class="dialog-btns">
+            <button class="d-btn primary" id="pasteApplyBtn" onclick="applyColumnInput()"><i class="fas fa-floppy-disk"></i>&nbsp; <span data-i18n="save">حفظ</span></button>
+            <button class="d-btn ghost" onclick="closeOverlay('pasteOverlay')"><span data-i18n="cancel">إلغاء</span></button>
+        </div>
+    </div>
+</div>
+
+<!-- نافذة تأكيد مسح عمود -->
+<div class="overlay" id="clearColOverlay">
+    <div class="dialog">
+        <h3 data-i18n="confirmClearColTitle">تأكيد مسح العمود</h3>
+        <p><span data-i18n="confirmClearColMsg">سيتم حذف جميع البيانات في عمود</span> <strong id="clearColName"></strong> <span data-i18n="fromThisClass">من هذا الفصل.</span></p>
+        <div class="dialog-btns">
+            <button class="d-btn red" id="clearColConfirmBtn" onclick="confirmClearColumn()"><span data-i18n="confirmClearBtn">نعم، امسح</span></button>
+            <button class="d-btn ghost" onclick="closeOverlay('clearColOverlay');pendingClearCol=null;"><span data-i18n="cancel">إلغاء</span></button>
+        </div>
+    </div>
+</div>
+
+<!-- نافذة تعديل عامل -->
+<div class="overlay" id="editWorkerOverlay">
+    <div class="dialog" style="max-width:720px;max-height:88vh;display:flex;flex-direction:column">
+        <div class="super-header" style="padding:16px 20px">
+            <h2 style="font-size:17px"><i class="fas fa-user-pen" style="color:var(--accent)"></i><span data-i18n="editWorkerPermissions">تعديل صلاحيات العامل</span></h2>
+            <button class="super-close" onclick="closeOverlay('editWorkerOverlay')"><i class="fas fa-xmark"></i></button>
+        </div>
+        <div id="editWorkerBody" style="padding:20px;overflow-y:auto;flex:1"></div>
+    </div>
+</div>
+
+<!-- نافذة تأكيد المسح -->
+<div class="overlay" id="clearOverlay">
+    <div class="dialog">
+        <h3 data-i18n="confirmClearTitle">تأكيد مسح الفصل</h3>
+        <p data-i18n="confirmClearMsg">سيتم حذف جميع بياناتك في هذا الفصل من قاعدة البيانات.</p>
+        <div class="dialog-btns">
+            <button class="d-btn red" id="clearConfirmBtn" onclick="confirmClear()"><span data-i18n="confirmClearBtn">نعم، امسح</span></button>
+            <button class="d-btn ghost" onclick="closeOverlay('clearOverlay')"><span data-i18n="cancel">إلغاء</span></button>
+        </div>
+    </div>
+</div>
+
+<!-- نافذة تأكيد حذف مشرف -->
+<div class="overlay" id="deleteSupOverlay">
+    <div class="dialog">
+        <h3 data-i18n="confirmDeleteSupTitle">تأكيد حذف المشرف</h3>
+        <p id="deleteSupDesc" style="line-height:1.8"></p>
+        <div class="dialog-btns">
+            <button class="d-btn red" id="deleteSupConfirmBtn" onclick="confirmDeleteSupervisor()"><span data-i18n="confirmDeleteAll">نعم، احذف الكل</span></button>
+            <button class="d-btn ghost" onclick="closeOverlay('deleteSupOverlay');pendingDeleteSup=null;"><span data-i18n="cancel">إلغاء</span></button>
+        </div>
+    </div>
+</div>
+
+<div class="snack" id="snack"><i id="snackIcon" class="fas fa-check-circle" style="color:var(--accent)"></i><span id="snackText"></span></div>
+
+<script>
+/* ===== نظام الترجمة (Arabic / French) ===== */
+const I18N={
+    ar:{
+        appTitle:'نظام الكشوف',loginSub:'أدخل كود الدخول للمتابعة',loginPlaceholder:'أدخل الكود هنا',
+        loginBtn:'دخول',loginFooter:'جميع البيانات محفوظة ومزامنة تلقائياً',
+        roleAdmin:'مشرف رئيسي',roleSup:'مشرف',roleWorker:'عامل',logout:'خروج',
+        statClass:'الفصل',statFilled:'مملوء',statTotal:'إجمالي',
+        classTitle:'الفصل رقم',manageSup:'إدارة المشرفين',manageWorkers:'إدارة العمال',
+        export:'تصدير',clear:'مسح',noClasses:'لا توجد فصول مخصصة لك',
+        saving:'جاري الحفظ...',loading:'جاري التحميل...',
+        confirmClearTitle:'تأكيد مسح الفصل',confirmClearMsg:'سيتم حذف جميع بياناتك في هذا الفصل من قاعدة البيانات.',
+        confirmClearBtn:'نعم، امسح',cancel:'إلغاء',
+        exportSheets:'تصدير الكشوف',exportPDF:'تصدير PDF',
+        exportGradesPDF:'تصدير كشوف الدرجات (PDF)',
+        reportHeader:'رأسية الكشف',noImage:'لا توجد صورة',
+        classNamePlaceholder:'اكتب اسم الفصل هنا (مثال: السادس ابتدائي)',
+        pupilsExport:'التلاميذ المراد تصدير نتائجهم',fromPupil:'من التلميذ رقم:',toPupil:'إلى التلميذ رقم:',
+        exportType:'نوع التصدير',
+        institutionPlaceholder:'اكتب اسم المؤسسة (مثال: مدرسة النور)',
+        teacherPlaceholder:'اكتب اسم الأستاذ',yearPlaceholder:'اكتب السنة الدراسية (مثال: 2024 / 2025)',
+        pastePlaceholder:'الصق البيانات هنا...',
+        editWorkerPermissions:'تعديل صلاحيات العامل',
+        confirmDeleteSupTitle:'تأكيد حذف المشرف',confirmDeleteAll:'نعم، احذف الكل',
+        enterCode:'يرجى إدخال الكود',invalidCode:'كود غير صالح',noData:'لا توجد بيانات',
+        noSubjects:'لا توجد مواد للتصدير',generatingPDF:'جاري توليد ملف PDF...',
+        pdfSuccess:'تم توليد ملف PDF بنجاح',saved:'تم الحفظ',
+        teacherName:'اسم الأستاذ',className:'اسم الفصل',schoolYear:'السنة الدراسية',
+        subjectCoef:'ضارب كل مادة',institutionName:'اسم المؤسسة',generatePDF:'توليد PDF',close:'إغلاق',
+        addWorker:'إضافة عامل جديد',workersList:'العمال المسجلون',
+        addSupervisor:'إضافة مشرف جديد',supervisorsList:'المشرفون المسجلون',
+        confirm:'تأكيد',delete:'حذف',edit:'تعديل',details:'تفاصيل',
+        noWorkers:'لا يوجد عمال مسجلون بعد',noSupervisors:'لا يوجد مشرفون مسجلون بعد',
+        workerCode:'كود العامل',supCode:'كود المشرف',supName:'اسم المشرف',
+        selectClasses:'اختر الفصول ثم حدد الأعمدة لكل فصل',
+        classMaterials:'مواد الفصل',selectOneClass:'اختر فصلاً واحداً على الأقل',
+        selectOneSubject:'حدد مادة واحدة على الأقل لكل فصل مختار',
+        codeUsed:'هذا الكود مستخدم مسبقاً',addBtn:'إضافة العامل',addSupBtn:'إضافة المشرف',
+        added:'تمت الإضافة بنجاح',failedAdd:'فشل في الإضافة',
+        offlineMode:'تم الدخول في وضع عدم الاتصال',reconnected:'عاد الاتصال',
+        offlineMsg:'انقطع الإنترنت - سيتم الحفظ محلياً',
+        syncDone:'تمت المزامنة',syncPending:'فصول معلقة للمزامنة',
+        pasteTitle:'لصق البيانات',pasteDesc:'ألصق القيم، كل قيمة في سطر منفصل',apply:'تطبيق',
+        enterGrades:'إدخال الدرجات',enterGradesDesc:'أدخل الدرجات في الحقول أدناه (استخدم Enter أو الأسهم للتنقل)، ثم اضغط حفظ لتخزينها دفعة واحدة في العمود',
+        pasteFromClipboard:'لصق من الحافظة',clearFields:'مسح الحقول',save:'حفظ',
+        colNum:'#',colName:'الاسم',colValue:'القيمة',
+        gradesSaved:'تم حفظ القيم',clipboardEmpty:'الحافظة فارغة',fieldsCleared:'تم مسح الحقول',
+        gradeOverLimit:'القيمة تتجاوز الحد',gradesSkipped:'تم تخطي قيم تتجاوز الحد',maxLimitLabel:'الحد الأقصى',
+        clipboardAccessDenied:'تعذر الوصول للحافظة - استخدم Ctrl+V داخل أي حقل',pastedFromClipboard:'تم تعبئة حقول من الحافظة',
+        confirmClearColTitle:'تأكيد مسح العمود',confirmClearColMsg:'سيتم حذف جميع البيانات في عمود',
+        fromThisClass:'من هذا الفصل.',
+        workerExportTitle:'تصدير كشف العامل (PDF)',
+        coefHint:'الضارب هو المعامل المستخدم في حساب المعدل والمجموع عند تصدير C1 أو C2 أو C3',
+        copied:'تم النسخ',filled:'صف',pupils:'تلميذ',subjects:'مادة',
+        signatureTeacher:'توقيع الأستاذ',signatureDirector:'توقيع المدير',date:'التاريخ',
+        gradeReport:'كشف درجات مادة',teacher:'الأستاذ',classLabel:'الفصل',
+        yearLabel:'السنة الدراسية',coefLabel:'ضارب المادة',
+        avg:'المعدل',total:'المجموع',num:'الرقم',name:'الاسم',
+        backToTop:'العودة للأعلى'
+    },
+    fr:{
+        appTitle:'Système des Relevés',loginSub:'Entrez le code d\'accès pour continuer',loginPlaceholder:'Entrez le code ici',
+        loginBtn:'Connexion',loginFooter:'Toutes les données sont sauvegardées et synchronisées automatiquement',
+        roleAdmin:'Superviseur Principal',roleSup:'Superviseur',roleWorker:'Employé',logout:'Déconnexion',
+        statClass:'Classe',statFilled:'Rempli',statTotal:'Total',
+        classTitle:'Classe N°',manageSup:'Gérer Superviseurs',manageWorkers:'Gérer Employés',
+        export:'Exporter',clear:'Effacer',noClasses:'Aucune classe assignée',
+        saving:'Sauvegarde...',loading:'Chargement...',
+        confirmClearTitle:'Confirmer l\'effacement',confirmClearMsg:'Toutes vos données dans cette classe seront supprimées de la base de données.',
+        confirmClearBtn:'Oui, effacer',cancel:'Annuler',
+        exportSheets:'Exporter Relevés',exportPDF:'Exporter PDF',
+        exportGradesPDF:'Exporter relevés de notes (PDF)',
+        reportHeader:'En-tête du relevé',noImage:'Aucune image',
+        classNamePlaceholder:'Tapez le nom de la classe (ex: Sixième primaire)',
+        pupilsExport:'Élèves à exporter',fromPupil:'De l\'élève N°:',toPupil:'À l\'élève N°:',
+        exportType:'Type d\'export',
+        institutionPlaceholder:'Tapez le nom de l\'institution (ex: École Al-Noor)',
+        teacherPlaceholder:'Tapez le nom de l\'enseignant',yearPlaceholder:'Tapez l\'année scolaire (ex: 2024 / 2025)',
+        pastePlaceholder:'Collez les données ici...',
+        editWorkerPermissions:'Modifier les permissions de l\'employé',
+        confirmDeleteSupTitle:'Confirmer la suppression du superviseur',confirmDeleteAll:'Oui, tout supprimer',
+        enterCode:'Veuillez entrer le code',invalidCode:'Code invalide',noData:'Aucune donnée',
+        noSubjects:'Aucune matière à exporter',generatingPDF:'Génération du PDF...',
+        pdfSuccess:'PDF généré avec succès',saved:'Enregistré',
+        teacherName:'Nom de l\'enseignant',className:'Nom de la classe',schoolYear:'Année scolaire',
+        subjectCoef:'Coefficient de chaque matière',institutionName:'Nom de l\'institution',generatePDF:'Générer PDF',close:'Fermer',
+        addWorker:'Ajouter un employé',workersList:'Employés enregistrés',
+        addSupervisor:'Ajouter un superviseur',supervisorsList:'Superviseurs enregistrés',
+        confirm:'Confirmer',delete:'Supprimer',edit:'Modifier',details:'Détails',
+        noWorkers:'Aucun employé enregistré',noSupervisors:'Aucun superviseur enregistré',
+        workerCode:'Code employé',supCode:'Code superviseur',supName:'Nom du superviseur',
+        selectClasses:'Sélectionnez les classes puis les colonnes pour chaque classe',
+        classMaterials:'Matières de la classe',selectOneClass:'Sélectionnez au moins une classe',
+        selectOneSubject:'Sélectionnez au moins une matière pour chaque classe',
+        codeUsed:'Ce code est déjà utilisé',addBtn:'Ajouter employé',addSupBtn:'Ajouter superviseur',
+        added:'Ajouté avec succès',failedAdd:'Échec de l\'ajout',
+        offlineMode:'Connexion en mode hors ligne',reconnected:'Connexion rétablie',
+        offlineMsg:'Connexion perdue - sauvegarde locale',
+        syncDone:'Synchronisé',syncPending:'Classes en attente de synchronisation',
+        pasteTitle:'Coller les données',pasteDesc:'Collez les valeurs, une par ligne',apply:'Appliquer',
+        enterGrades:'Saisie des notes',enterGradesDesc:'Saisissez les notes dans les champs ci-dessous (utilisez Entrée ou les flèches pour naviguer), puis cliquez sur Enregistrer pour les stocker en une fois dans la colonne',
+        pasteFromClipboard:'Coller depuis le presse-papiers',clearFields:'Effacer les champs',save:'Enregistrer',
+        colNum:'N°',colName:'Nom',colValue:'Valeur',
+        gradesSaved:'Notes enregistrées',clipboardEmpty:'Presse-papiers vide',fieldsCleared:'Champs effacés',
+        gradeOverLimit:'Valeur au-dessus de la limite',gradesSkipped:'Valeurs ignorées (au-dessus de la limite)',maxLimitLabel:'Limite max',
+        clipboardAccessDenied:'Accès au presse-papiers refusé - utilisez Ctrl+V dans un champ',pastedFromClipboard:'Champs remplis depuis le presse-papiers',
+        confirmClearColTitle:'Confirmer l\'effacement de la colonne',confirmClearColMsg:'Toutes les données de la colonne',
+        fromThisClass:'de cette classe seront supprimées.',
+        workerExportTitle:'Exporter relevé employé (PDF)',
+        coefHint:'Le coefficient est utilisé pour calculer la moyenne et le total lors de l\'export C1, C2 ou C3',
+        copied:'Copié',filled:'ligne',pupils:'élève',subjects:'matière',
+        signatureTeacher:'Signature de l\'enseignant',signatureDirector:'Signature du Directeur',date:'Date',
+        gradeReport:'Relevé de notes:',teacher:'Enseignant',classLabel:'Classe',
+        yearLabel:'Année scolaire',coefLabel:'Coefficient:',
+        avg:'Moy.',total:'Total',num:'N°',name:'Nom',
+        backToTop:'Haut'
+    }
+};
+let currentLang='ar';
+function toggleLang(){setLang(currentLang==='ar'?'fr':'ar');}
+function setLang(lang){
+    currentLang=lang;
+    const t=I18N[lang];
+    // حدّث اتجاه الصفحة
+    document.documentElement.lang=lang;
+    document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+    // حدّث النصوص عبر data-i18n
+    document.querySelectorAll('[data-i18n]').forEach(el=>{
+        const key=el.getAttribute('data-i18n');
+        if(t[key])el.textContent=t[key];
+    });
+    // حدّث placeholder
+    document.querySelectorAll('[data-i18n-ph]').forEach(el=>{
+        const key=el.getAttribute('data-i18n-ph');
+        if(t[key])el.placeholder=t[key];
+    });
+    // حدّث نص زر اللغة
+    document.querySelectorAll('.lang-toggle').forEach(btn=>{
+        btn.textContent=lang==='ar'?'FR':'AR';
+        btn.title=lang==='ar'?'Français':'العربية';
+    });
+    // حدّث عنوان الفصل
+    const cardTitle=document.getElementById('cardTitle');
+    if(cardTitle){
+        cardTitle.textContent=getCardTitle(activeTable);
+    }
+    // احفظ التفضيل
+    try{localStorage.setItem('app_lang',lang);}catch(e){}
+}
+function t(key){return I18N[currentLang]&&I18N[currentLang][key]?I18N[currentLang][key]:I18N.ar[key]||key;}
+// استرجع لغة المحفوظة عند التحميل
+try{const savedLang=localStorage.getItem('app_lang');if(savedLang==='fr')currentLang='fr';}catch(e){}
+
+/* ===== Firebase ===== */
+const firebaseConfig={apiKey:"AIzaSyDDJGZYUXa5EttWeCNVIoryQnHwqRAosEQ",authDomain:"tajrba-8fe32.firebaseapp.com",databaseURL:"https://tajrba-8fe32-default-rtdb.firebaseio.com",projectId:"tajrba-8fe32",storageBucket:"tajrba-8fe32.appspot.com",messagingSenderId:"1025824662639",appId:"1:1025824662639:android:533899fa6acf4c1e7d999a"};
+firebase.initializeApp(firebaseConfig);
+const db=firebase.database();
+
+/* ===== ثوابت ===== */
+const SUPER_ADMIN_CODE='274407M';
+let currentSupId=null; /* معرف المشرف الحالي: 'ADMIN' للمشرف الرئيسي، أو كود المشرف العادي */
+let supervisorsCache={}; /* قائمة المشرفين (للمشرف الرئيسي) */
+/* دوال مساعدة لمسارات Firebase مفصولة حسب المشرف */
+function fbTablesPath(n){return 'supervisors/'+currentSupId+'/tables/'+n;}
+function fbWorkersRootPath(){return 'supervisors/'+currentSupId+'/workers';}
+function fbWorkerPath(code){return 'supervisors/'+currentSupId+'/workers/'+code;}
+function fbMetaPath(){return 'supervisors/'+currentSupId+'/meta/total';}
+const TABLES_COUNT=20;
+const ROWS_COUNT=100;
+const SUBJECTS=['AR','IR','HG','IC','SN','MA','PC','Ang','FR','IT','PH','EPS'];
+function buildCols(){
+    const cols=[{key:'num',label:'الرقم:',editable:false,numeric:false},{key:'name',label:'الأسماء',editable:true,numeric:false},{key:'rim',label:'RIM',editable:true,numeric:false,supervisorOnly:true}];
+    SUBJECTS.forEach(sub=>{
+        cols.push({key:sub+'_D1',label:sub+' D1',editable:true,numeric:true});
+        cols.push({key:sub+'_D2',label:sub+' D2',editable:true,numeric:true});
+        cols.push({key:sub+'_D3',label:sub+' D3',editable:true,numeric:true});
+        cols.push({key:sub+'_MI',label:sub+' MI',editable:false,numeric:true,computed:true,miFor:sub});
+        cols.push({key:sub+'_C1',label:sub+'.C1×1',editable:true,numeric:true,extra:true});
+        cols.push({key:sub+'_C2',label:sub+'.C2×2',editable:true,numeric:true,extra:true});
+        cols.push({key:sub+'_C3',label:sub+'.C3×3',editable:true,numeric:true,extra:true});
+    });
+    return cols;
+}
+const COLS=buildCols();
+const EDITABLE_COLS=COLS.filter(c=>c.editable).map(c=>c.key);
+const MI_COLS=COLS.filter(c=>c.computed).map(c=>c.key);
+const EXTRA_COLS=COLS.filter(c=>c.extra).map(c=>c.key);
+// الخانات الافتراضية لكل مادة عند منحها لعامل (D1,D2,D3,C1,C2,C3)
+function subjectDefaultCols(sub){return [sub+'_D1',sub+'_D2',sub+'_D3',sub+'_C1',sub+'_C2',sub+'_C3'];}
+// جميع الخانات القابلة للتعديل لمادة ما
+function subjectAllCols(sub){return [sub+'_D1',sub+'_D2',sub+'_D3',sub+'_C1',sub+'_C2',sub+'_C3'];}
+
+/* الحد الأقصى للدرجات حسب نوع العمود */
+function getGradeMax(colKey){
+    if(!colKey)return 999;
+    if(colKey.endsWith('_D1')||colKey.endsWith('_D2')||colKey.endsWith('_D3'))return 20;
+    if(colKey.endsWith('_C1'))return 20;
+    if(colKey.endsWith('_C2'))return 40;
+    if(colKey.endsWith('_C3'))return 60;
+    return 999;
+}
+/* تحقق من أن العمود هو خانة درجة قابلة للإدخال (D1/D2/D3/C1/C2/C3) - ليس MI */
+function isGradeCell(colKey){
+    if(!colKey)return false;
+    return colKey.endsWith('_D1')||colKey.endsWith('_D2')||colKey.endsWith('_D3')||colKey.endsWith('_C1')||colKey.endsWith('_C2')||colKey.endsWith('_C3');
+}
+
+/* حساب قيمة MI لمادة معينة في صف معين بناءً على D1/D2/D3
+   الصيغة: (مجموع D1+D2+D3 التي قيمتها > 0) × 3 ÷ 3 */
+function computeMI(data,r,sub){
+    if(!data||!data[r])return '';
+    const d1=parseFloat(data[r][sub+'_D1'])||0;
+    const d2=parseFloat(data[r][sub+'_D2'])||0;
+    const d3=parseFloat(data[r][sub+'_D3'])||0;
+    let sum=0,hasVal=false;
+    if(d1>0){sum+=d1;hasVal=true;}
+    if(d2>0){sum+=d2;hasVal=true;}
+    if(d3>0){sum+=d3;hasVal=true;}
+    if(!hasVal)return '';
+    // الصيغة الصحيحة: (المجموع × 3) ÷ 3
+    const mi=(sum*3)/3;
+    // رقّم النتيجة: رقمين عشريان إن لزم، وإلا عدد صحيح
+    return (mi%1===0)?String(mi):mi.toFixed(2);
+}
+
+/* إعادة حساب جميع خانات MI في الفصل */
+function recomputeAllMI(data){
+    if(!data)return data;
+    for(let r=1;r<=ROWS_COUNT;r++){
+        if(!data[r])continue;
+        SUBJECTS.forEach(sub=>{data[r][sub+'_MI']=computeMI(data,r,sub);});
+    }
+    return data;
+}
+
+/* ===== حالة ===== */
+let currentUser=null;
+let activeTable=1;
+const cache={};
+const cacheTimestamps={}; // طوابع زمنية آخر تعديل لكل خلية (table -> row -> col -> timestamp)
+let workersCache=null;
+let totalFilled=0;
+let workerTotalFilled=0;
+let currentTableFilled=0;
+let isConnected=false;
+let isSyncing=false; // هل تتم مزامنة حالياً؟
+let pendingSync=false; // هل هناك تغييرات معلقة؟
+let newWorkerSel={};
+let deleteConfirming=null;
+let deleteTimer=null;
+let realtimeListeners={}; // مستمعو التحديثات اللحظية لكل فصل
+
+/* ===== إعدادات الـ Virtual Scrolling ===== */
+const ROW_HEIGHT=30; // ارتفاع الصف الواحد (px)
+const VISIBLE_ROWS=50; // عدد الصفوف المعروضة دفعة واحدة (زداده للأداء)
+const SCROLL_BUFFER=12; // صفوف إضافية كـ buffer (زداده لتقليل إعادة الرسم)
+let visibleStart=1;
+let visibleEnd=VISIBLE_ROWS;
+let scrollRafId=null;
+
+/* ===== ذاكرة التخزين المحلي (Offline Storage) =====
+   كل مشرف له مساحة تخزين محلية مستقلة: المفاتيح تتضمن currentSupId
+   لضمان عدم اختلاط بيانات مشرف ببيانات مشرف آخر على نفس الجهاز */
+const LS_PREFIX='tg_'; // بادئة مفاتيح localStorage
+const LS_DATA=LS_PREFIX+'data_';     // بيانات الفصل: tg_data_<supId>_<n>
+const LS_TS=LS_PREFIX+'ts_';           // طوابع زمنية لكل خلية: tg_ts_<supId>_<n>
+const LS_PENDING=LS_PREFIX+'pending_'; // قائمة الفصول المعلقة: tg_pending_<supId>
+const LS_USER=LS_PREFIX+'user';       // بيانات آخر مستخدم (مشترك)
+
+// المفتاح الفرعي للمشرف الحالي (يُستخدم في جميع مفاتيح البيانات)
+function lsSupKey(){return currentSupId||'_';}
+
+function lsSaveData(n, data){
+    try{localStorage.setItem(LS_DATA+lsSupKey()+'_'+n, JSON.stringify(data));}catch(e){console.warn('فشل حفظ محلي:',e);}
+}
+function lsLoadData(n){
+    try{const s=localStorage.getItem(LS_DATA+lsSupKey()+'_'+n);return s?JSON.parse(s):null;}catch(e){return null;}
+}
+function lsSaveTimestamps(n, ts){
+    try{localStorage.setItem(LS_TS+lsSupKey()+'_'+n, JSON.stringify(ts));}catch(e){}
+}
+function lsLoadTimestamps(n){
+    try{const s=localStorage.getItem(LS_TS+lsSupKey()+'_'+n);return s?JSON.parse(s):{};}catch(e){return {};}
+}
+function lsGetPending(){
+    try{const s=localStorage.getItem(LS_PENDING+lsSupKey());return s?JSON.parse(s):[];}catch(e){return [];}
+}
+function lsSetPending(arr){
+    try{localStorage.setItem(LS_PENDING+lsSupKey(), JSON.stringify(arr));}catch(e){}
+}
+function lsAddPending(n){
+    const arr=lsGetPending();
+    if(!arr.includes(n)){arr.push(n);lsSetPending(arr);updatePendingIndicator();}
+}
+function lsRemovePending(n){
+    const arr=lsGetPending().filter(x=>x!==n);lsSetPending(arr);updatePendingIndicator();
+}
+function lsSaveUser(user){
+    try{localStorage.setItem(LS_USER, JSON.stringify(user));}catch(e){}
+}
+function lsLoadUser(){
+    try{const s=localStorage.getItem(LS_USER);return s?JSON.parse(s):null;}catch(e){return null;}
+}
+// مسح جميع بيانات المشرف الحالي فقط (لا يمسح بيانات المشرفين الآخرين)
+function lsClearAll(){
+    try{
+        const sk=lsSupKey();
+        Object.keys(localStorage).filter(k=>k.startsWith(LS_DATA+sk+'_')||k.startsWith(LS_TS+sk+'_')||k===LS_PENDING+sk).forEach(k=>localStorage.removeItem(k));
+    }catch(e){}
+}
+
+/* ===== صلاحيات ===== */
+function getAccessibleTables(){
+    if(!currentUser)return[];
+    if(currentUser.type==='admin'||currentUser.type==='supervisor')return Array.from({length:TABLES_COUNT},(_,i)=>i+1);
+    return Object.keys(currentUser.permissions.tables||{}).map(Number).sort((a,b)=>a-b);
+}
+// تخزين مؤقت للأعمدة القابلة للتعديل لتفادي إعادة الحساب
+let _editableColsCache={};
+let _editableColsUser=null;
+function getEditableColumns(tn){
+    if(!currentUser)return[];
+    if(currentUser.type==='admin'||currentUser.type==='supervisor')return EDITABLE_COLS;
+    // تحقق من تغيّر المستخدم
+    if(_editableColsUser!==currentUser){_editableColsUser=currentUser;_editableColsCache={};}
+    if(_editableColsCache[tn]!==undefined)return _editableColsCache[tn];
+    const t=(currentUser.permissions.tables||{})[tn];
+    let result=t?(t.columns||[]):[];
+    // العمال لا يمكنهم تعديل RIM ولا الاسم
+    result=result.filter(c=>c!=='rim'&&c!=='name');
+    _editableColsCache[tn]=result;
+    return result;
+}
+// تخزين مؤقت للأعمدة المرئية
+let _visibleColsCache={};
+let _visibleColsUser=null;
+function getVisibleCols(tn){
+    if(_visibleColsUser!==currentUser){_visibleColsUser=currentUser;_visibleColsCache={};}
+    if(_visibleColsCache[tn])return _visibleColsCache[tn];
+    const ec=getEditableColumns(tn);
+    const ecSet=new Set(ec); // Set أسرع من Array.includes
+    const isSup=currentUser&&(currentUser.type==='admin'||currentUser.type==='supervisor');
+    const result=COLS.filter(c=>{
+        if(c.key==='num')return true;
+        if(c.key==='name')return isSup; // الاسم للمشرف فقط
+        if(c.key==='rim')return isSup; // RIM للمشرف فقط
+        if(ecSet.has(c.key))return true;
+        // اعرض خانة MI تلقائياً إذا كان أي من خانات المادة (D1/D2/D3/C1/C2/C3) مرئياً
+        if(c.computed&&c.miFor){
+            const s=c.miFor;
+            return ecSet.has(s+'_D1')||ecSet.has(s+'_D2')||ecSet.has(s+'_D3')||ecSet.has(s+'_C1')||ecSet.has(s+'_C2')||ecSet.has(s+'_C3');
+        }
+        return false;
+    });
+    _visibleColsCache[tn]=result;
+    return result;
+}
+
+/* ===== بيانات ===== */
+function emptyData(){const d={};const allCols=[...EDITABLE_COLS,...MI_COLS];for(let r=1;r<=ROWS_COUNT;r++){d[r]={};for(let i=0;i<allCols.length;i++)d[r][allCols[i]]='';}return d;}
+function countFilledForUser(data,tn){
+    if(!data)return 0;
+    const cols=getEditableColumns(tn);
+    const colsLen=cols.length;
+    let n=0;
+    for(let r=1;r<=ROWS_COUNT;r++){
+        if(!data[r])continue;
+        const row=data[r];
+        for(let i=0;i<colsLen;i++){
+            const v=row[cols[i]];
+            if(v&&v.trim()!=='')n++;
+        }
+    }
+    return n;
+}
+function countAllFilled(data){
+    if(!data)return 0;
+    const colsLen=EDITABLE_COLS.length;
+    let n=0;
+    for(let r=1;r<=ROWS_COUNT;r++){
+        if(!data[r])continue;
+        const row=data[r];
+        for(let i=0;i<colsLen;i++){
+            const v=row[EDITABLE_COLS[i]];
+            if(v&&v.trim()!=='')n++;
+        }
+    }
+    return n;
+}
+function hasTableDataForUser(tn){
+    const d=cache[tn];
+    if(!d)return false;
+    const cols=getEditableColumns(tn);
+    const colsLen=cols.length;
+    for(let r=1;r<=ROWS_COUNT;r++){
+        if(!d[r])continue;
+        const row=d[r];
+        for(let i=0;i<colsLen;i++){
+            const v=row[cols[i]];
+            if(v&&v.trim()!=='')return true;
+        }
+    }
+    return false;
+}
+
+async function getTableData(n){
+    if(cache[n])return cache[n];
+    
+    // 1) اقرأ من localStorage أولاً (توجد بيانات محلية دائماً)
+    const localData=lsLoadData(n);
+    const localTs=lsLoadTimestamps(n);
+    
+    // 2) حاول قراءة Firebase (قد تفشل عند انقطاع الإنترنت)
+    let firebaseData=null;
+    if(isConnected){
+        try{
+            const snap=await db.ref(fbTablesPath(n)).once('value');
+            firebaseData=snap.val();
+        }catch(e){
+            console.warn('قراءة Firebase فشلت للفصل '+n+', استخدام البيانات المحلية',e);
+        }
+    }
+    
+    // 3) ادمج البيانات: استخدم الطوابع الزمنية لتحديد آخر تغيير
+    let merged=emptyData();
+    
+    if(firebaseData){
+        // ادمج بيانات Firebase أولاً
+        for(const r in firebaseData){
+            const rn=parseInt(r);
+            if(rn>=1&&rn<=ROWS_COUNT&&merged[rn]){
+                for(const c in firebaseData[r]){
+                    if(merged[rn][c]!==undefined)merged[rn][c]=firebaseData[r][c]||'';
+                }
+            }
+        }
+    }
+    
+    // 4) إذا توجد بيانات محلية بطوابع زمنية، اكتبها فوق firebase (لأنها آخر تعديل)
+    if(localData){
+        for(let r=1;r<=ROWS_COUNT;r++){
+            if(!localData[r])continue;
+            for(const c of EDITABLE_COLS){
+                const localVal=localData[r][c];
+                const localTime=localTs&&localTs[r]&&localTs[r][c]?localTs[r][c]:0;
+                const fbVal=merged[r][c];
+                // إذا كانت القيمة المحلية موجودة وأحدث من firebase، استخدمها
+                if(localTime>0 && localVal!==undefined){
+                    // قيمة محلية معدّلة، اكتبها فوق firebase
+                    merged[r][c]=localVal;
+                }
+                // وإلا، احتفظ بقيمة firebase (إذا توجد)
+            }
+        }
+    }
+    
+    cache[n]=merged;
+    
+    // 5) أعد حساب جميع خانات MI (محسوبة تلقائياً من D1/D2/D3)
+    recomputeAllMI(merged);
+    lsSaveData(n, merged);
+    
+    return cache[n];
+}
+
+async function saveToFirebase(n){
+    const data=cache[n];if(!data)return;
+    const cols=getEditableColumns(n);
+    const now=Date.now();
+    
+    // دائماً احفظ نسخة محلية + طوابع زمنية (للمزامنة لاحقاً)
+    lsSaveData(n, data);
+    
+    // إذا لا يوجد اتصال، سجّل الفصل كـ"معلق" وانتظر عودة الإنترنت
+    if(!isConnected){
+        lsAddPending(n);
+        pendingSync=true;
+        return;
+    }
+    
+    try{
+        showSavingIndicator(true);
+        const upd={};
+        for(let r=1;r<=ROWS_COUNT;r++){if(!data[r])continue;cols.forEach(c=>{upd[r+'/'+c]=data[r][c];});MI_COLS.forEach(mc=>{upd[r+'/'+mc]=data[r][mc]||'';});}
+        await db.ref(fbTablesPath(n)).update(upd);
+        setConnectionState(true);
+        // نجح الحفظ: أزل من قائمة المعلّق
+        lsRemovePending(n);
+    }
+    catch(e){
+        console.error('حفظ:',n,e);
+        setConnectionState(false);
+        // فشل الحفظ: سجّل الفصل معلّق
+        lsAddPending(n);
+        pendingSync=true;
+        showSnack('لا يوجد اتصال - تم الحفظ محلياً وسيتم رفعه تلقائياً عند عودة الإنترنت');
+    }
+    finally{showSavingIndicator(false);}
+}
+
+/* ===== مزامنة الفصول المعلقة عند عودة الإنترنت ===== */
+async function syncPendingTables(){
+    if(isSyncing||!isConnected)return;
+    const pending=lsGetPending();
+    if(!pending.length)return;
+    
+    isSyncing=true;
+    showSavingIndicator(true);
+    let successCount=0;
+    
+    for(const n of pending){
+        const data=cache[n];
+        if(!data){
+            // حمّل من localStorage
+            const ld=lsLoadData(n);
+            if(!ld){lsRemovePending(n);continue;}
+            cache[n]=ld;
+        }
+        try{
+            const cols=getEditableColumns(n);
+            const upd={};
+            for(let r=1;r<=ROWS_COUNT;r++){if(!cache[n][r])continue;cols.forEach(c=>{upd[r+'/'+c]=cache[n][r][c];});MI_COLS.forEach(mc=>{upd[r+'/'+mc]=cache[n][r][mc]||'';});}
+            await db.ref(fbTablesPath(n)).update(upd);
+            lsRemovePending(n);
+            successCount++;
+        }catch(e){
+            console.warn('فشلت مزامنة الفصل '+n,e);
+        }
+    }
+    
+    isSyncing=false;
+    showSavingIndicator(false);
+    pendingSync=lsGetPending().length>0;
+    
+    if(successCount>0){
+        showSnack('تمت مزامنة '+successCount+' فصل مع Firebase');
+        updateMetaInFirebase();
+        updatePendingIndicator();
+    }
+}
+
+function updatePendingIndicator(){
+    const pending=lsGetPending();
+    const dot=document.getElementById('connDot');
+    const badge=document.getElementById('syncBadge');
+    const badgeCount=document.getElementById('syncBadgeCount');
+    if(pending.length>0){
+        dot.title='توجد '+pending.length+' فصول معلقة للمزامنة';
+        if(badge){
+            badge.style.display='inline-flex';
+            badgeCount.textContent=pending.length;
+            badge.title=pending.length+' فصول بانتظار المزامنة عند عودة الإنترنت';
+        }
+    }else{
+        dot.title='';
+        if(badge)badge.style.display='none';
+    }
+}
+
+function updateMetaInFirebase(){
+    if(!currentUser||(currentUser.type!=='supervisor'&&currentUser.type!=='admin'))return;
+    let t=0;for(let n=1;n<=TABLES_COUNT;n++){if(cache[n])t+=countAllFilled(cache[n]);}
+    totalFilled=t;db.ref(fbMetaPath()).set(t);
+}
+
+async function loadMeta(){try{const s=await db.ref('supervisors/'+currentSupId+'/meta').once('value');const m=s.val()||{};totalFilled=m.total||0;}catch(e){totalFilled=0;}}
+async function loadWorkersData(){try{const s=await db.ref(fbWorkersRootPath()).once('value');workersCache=s.val()||{};}catch(e){workersCache={};}}
+
+function setConnectionState(c){
+    const wasOffline=!isConnected;
+    isConnected=c;
+    document.getElementById('connDot').className='conn-dot '+(c?'on':'off');
+    // عند عودة الإنترنت، ابدأ المزامنة التلقائية للفصول المعلقة
+    if(c && wasOffline){
+        showSnack('عاد الاتصال - جاري مزامنة التغييرات المعلقة');
+        // انتظر قليلاً لضمان استقرار الاتصال
+        setTimeout(()=>{syncPendingTables();setupRealtimeListeners();},800);
+    }
+    updatePendingIndicator();
+}
+
+// مراقبة حالة الاتصال من Firebase
+db.ref('.info/connected').on('value',s=>setConnectionState(s.val()===true));
+
+// أيضاً استخدم حدث المتصفح لتغيّر الشبكة
+window.addEventListener('online',()=>{setConnectionState(true);});
+window.addEventListener('offline',()=>{setConnectionState(false);showSnack('انقطع الإنترنت - سيتم الحفظ محلياً');});
+
+function showSavingIndicator(s){document.getElementById('savingInd').classList.toggle('visible',s);}
+let saveTimeout=null;
+function scheduleSave(){
+    clearTimeout(saveTimeout);
+    saveTimeout=setTimeout(async()=>{
+        await saveToFirebase(activeTable);
+        updateMetaInFirebase();
+    },500);
+}
+
+/* ===== مستمعو التحديثات اللحظية من Firebase ===== */
+let _realtimeRenderTimer={}; // throttling لكل فصل
+function setupRealtimeListeners(){
+    if(!currentUser)return;
+    const tables=getAccessibleTables();
+    tables.forEach(n=>{
+        // تجنب إنشاء مستمعين مكررين
+        if(realtimeListeners[n])return;
+        try{
+            const handler=snap=>{
+                // تجاهل التحديثات أثناء المزامنة (لتفادي الحلقات)
+                if(isSyncing)return;
+                const fd=snap.val();
+                if(!fd)return;
+                
+                // إذا كان الفصل النشط، ادمج التحديثات في cache بدون مسح تعديلات المستخدم
+                const localTs=lsLoadTimestamps(n);
+                const newData=emptyData();
+                for(const r in fd){
+                    const rn=parseInt(r);
+                    if(rn>=1&&rn<=ROWS_COUNT&&newData[rn]){
+                        const fdr=fd[r];
+                        for(const c in fdr){
+                            if(newData[rn][c]!==undefined)newData[rn][c]=fdr[c]||'';
+                        }
+                    }
+                }
+                
+                // ادمج مع cache المحلي: احتفظ بالقيم المعدّلة محلياً (بناءً على الطابع الزمني)
+                if(cache[n]){
+                    const now=Date.now();
+                    for(let r=1;r<=ROWS_COUNT;r++){
+                        if(!cache[n][r])continue;
+                        const cacheR=cache[n][r];
+                        const tsR=localTs&&localTs[r]?localTs[r]:null;
+                        for(let ci=0;ci<EDITABLE_COLS.length;ci++){
+                            const c=EDITABLE_COLS[ci];
+                            const localTime=tsR&&tsR[c]?tsR[c]:0;
+                            // إذا القيمة المحلية معدّلة (لها طابع زمني صغير نسبياً < 5 ثواني) احتفظ بها
+                            if(localTime>0 && now-localTime<5000){
+                                newData[r][c]=cacheR[c];
+                            }
+                        }
+                    }
+                }
+                cache[n]=newData;
+                // أعد حساب جميع خانات MI بناءً على D1/D2/D3
+                recomputeAllMI(newData);
+                lsSaveData(n, newData);
+                
+                // إذا كان هذا الفصل هو النشط، أعد الرسم (مع throttling لتفادي إعادة الرسم المتكرر)
+                if(n===activeTable){
+                    // استخدم throttling: أجّل الرسم 80ms لدمج عدة تحديثات (قللناه للسلاسة)
+                    if(_realtimeRenderTimer[n]){clearTimeout(_realtimeRenderTimer[n]);}
+                    _realtimeRenderTimer[n]=setTimeout(()=>{
+                        _realtimeRenderTimer[n]=null;
+                        const currentlyFocused=document.activeElement;
+                        const focusedR=currentlyFocused&&currentlyFocused.getAttribute?currentlyFocused.getAttribute('data-r'):null;
+                        const focusedC=currentlyFocused&&currentlyFocused.getAttribute?currentlyFocused.getAttribute('data-c'):null;
+                        
+                        renderTableWithData(newData);
+                        
+                        // استعد التركيز والقيمة إن كان المستخدم يكتب
+                        if(focusedR&&focusedC){
+                            const newCell=document.querySelector('#tBody td[data-r="'+focusedR+'"][data-c="'+focusedC+'"]');
+                            if(newCell){
+                                newCell.focus();
+                                // ضع المؤشر في النهاية
+                                const range=document.createRange();
+                                range.selectNodeContents(newCell);
+                                range.collapse(false);
+                                const sel=window.getSelection();
+                                sel.removeAllRanges();
+                                sel.addRange(range);
+                            }
+                        }
+                        currentTableFilled=countFilledForUser(newData,activeTable);
+                        updateStatsLocal();
+                        refreshButtonStates();
+                    },150);
+                }
+            };
+            db.ref(fbTablesPath(n)).on('value',handler);
+            realtimeListeners[n]=handler;
+        }catch(e){console.warn('فشل إنشاء مستمع لحظي للفصل '+n,e);}
+    });
+}
+
+function teardownRealtimeListeners(){
+    Object.keys(realtimeListeners).forEach(n=>{
+        try{db.ref(fbTablesPath(n)).off('value',realtimeListeners[n]);}catch{}
+    });
+    realtimeListeners={};
+}
+
+/* تسجيل طابع زمني لخلية عند تعديلها */
+function recordCellTimestamp(n,r,c){
+    if(!cacheTimestamps[n])cacheTimestamps[n]={};
+    if(!cacheTimestamps[n][r])cacheTimestamps[n][r]={};
+    cacheTimestamps[n][r][c]=Date.now();
+    // احفظ في localStorage أيضاً
+    const ts=lsLoadTimestamps(n);
+    if(!ts[r])ts[r]={};
+    ts[r][c]=Date.now();
+    lsSaveTimestamps(n,ts);
+}
+
+/* ===== تسجيل الدخول ===== */
+async function handleLogin(){
+    const inp=document.getElementById('loginInput');
+    const err=document.getElementById('loginError');
+    const code=inp.value.trim();
+    err.textContent='';inp.style.borderColor='';
+    if(!code){err.textContent='يرجى إدخال الكود';inp.style.borderColor='var(--danger)';return;}
+    /* المستوى 1: المشرف الرئيسي */
+    if(code===SUPER_ADMIN_CODE){
+        currentSupId='ADMIN';
+        currentUser={type:'admin'};
+        lsSaveUser({type:'admin',supId:'ADMIN'});
+        await loadMeta();
+        activeTable=1;
+        await Promise.all(Array.from({length:TABLES_COUNT},(_,i)=>getTableData(i+1)));
+        setupRealtimeListeners();
+        if(isConnected && lsGetPending().length>0){setTimeout(syncPendingTables,1000);}
+        enterApp();
+        return;
+    }
+    try{
+        /* المستوى 2: مشرف عادي */
+        const supSnap=await db.ref('admin/supervisors/'+code).once('value');
+        const supInfo=supSnap.val();
+        if(supInfo){
+            currentSupId=code;
+            currentUser={type:'supervisor',code:code,name:supInfo.name||code};
+            lsSaveUser({type:'supervisor',code:code,supId:code,name:supInfo.name||code});
+            await loadMeta();
+            activeTable=1;
+            await Promise.all(Array.from({length:TABLES_COUNT},(_,i)=>getTableData(i+1)));
+            setupRealtimeListeners();
+            if(isConnected && lsGetPending().length>0){setTimeout(syncPendingTables,1000);}
+            enterApp();
+            return;
+        }
+        /* المستوى 3: عامل */
+        const idxSnap=await db.ref('admin/worker_index/'+code).once('value');
+        const supId=idxSnap.val();
+        if(supId){
+            const wSnap=await db.ref('supervisors/'+supId+'/workers/'+code).once('value');
+            const perms=wSnap.val();
+            if(!perms||!perms.tables||Object.keys(perms.tables).length===0){
+                err.textContent='كود غير صالح أو لا توجد صلاحيات';inp.style.borderColor='var(--danger)';return;
+            }
+            currentSupId=supId;
+            currentUser={type:'worker',code:code,permissions:perms};
+            lsSaveUser({type:'worker',code:code,supId:supId,permissions:perms});
+            const tables=getAccessibleTables();activeTable=tables[0]||1;
+            await Promise.all(tables.map(t=>getTableData(t)));
+            setupRealtimeListeners();
+            if(isConnected && lsGetPending().length>0){setTimeout(syncPendingTables,1000);}
+            calcWorkerTotal();enterApp();
+            return;
+        }
+        err.textContent='كود غير صالح';inp.style.borderColor='var(--danger)';
+    }
+    catch(e){
+        const savedUser=lsLoadUser();
+        if(savedUser){
+            if(savedUser.type==='admin'&&code===SUPER_ADMIN_CODE){
+                currentSupId='ADMIN';currentUser={type:'admin'};
+                await Promise.all(Array.from({length:TABLES_COUNT},(_,i)=>getTableData(i+1)));
+                setupRealtimeListeners();enterApp();
+                showSnack('تم الدخول في وضع عدم الاتصال');return;
+            }
+            if(savedUser.type==='supervisor'&&savedUser.code===code){
+                currentSupId=savedUser.supId||code;currentUser={type:'supervisor',code:code,name:savedUser.name||code};
+                await Promise.all(Array.from({length:TABLES_COUNT},(_,i)=>getTableData(i+1)));
+                setupRealtimeListeners();enterApp();
+                showSnack('تم الدخول في وضع عدم الاتصال');return;
+            }
+            if(savedUser.type==='worker'&&savedUser.code===code){
+                currentSupId=savedUser.supId||'ADMIN';
+                currentUser={type:'worker',code:code,permissions:savedUser.permissions};
+                const tables=getAccessibleTables();
+                if(tables.length){
+                    activeTable=tables[0]||1;
+                    await Promise.all(tables.map(t=>getTableData(t)));
+                    setupRealtimeListeners();calcWorkerTotal();enterApp();
+                    showSnack('تم الدخول في وضع عدم الاتصال');return;
+                }
+            }
+        }
+        err.textContent='فشل في الاتصال بقاعدة البيانات';inp.style.borderColor='var(--danger)';setConnectionState(false);
+    }
+}
+
+function enterApp(){
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('topNav').style.display='';
+    document.getElementById('mainArea').style.display='';
+    const isAdmin=currentUser.type==='admin';
+    const isSup=currentUser.type==='admin'||currentUser.type==='supervisor';
+    document.getElementById('roleAdmin').style.display=isAdmin?'inline-flex':'none';
+    document.getElementById('roleSup').style.display=(!isAdmin&&isSup)?'inline-flex':'none';
+    document.getElementById('roleWrk').style.display=isSup?'none':'inline-flex';
+    document.getElementById('manageSupBtn').style.display=isAdmin?'flex':'none';
+    document.getElementById('manageBtn').style.display=isSup?'flex':'none';
+    const exportBtn=document.getElementById('exportBtn');
+    if(isSup){
+        exportBtn.innerHTML='<i class="fas fa-file-export"></i>تصدير الكشوف';
+        exportBtn.setAttribute('onclick','openExportDialog()');
+    }else{
+        exportBtn.innerHTML='<i class="fas fa-file-pdf"></i>تصدير PDF';
+        exportBtn.setAttribute('onclick','exportWorkerPDF()');
+    }
+    document.getElementById('logoutBtn').style.display='flex';
+    const tables=getAccessibleTables();
+    if(tables.length===0){document.getElementById('tableCard').style.display='none';document.getElementById('emptyState').style.display='block';}
+    else{document.getElementById('tableCard').style.display='';document.getElementById('emptyState').style.display='none';
+    buildNavButtons();const data=cache[activeTable]||emptyData();currentTableFilled=countFilledForUser(data,activeTable);
+    document.getElementById('cardTitle').textContent=getCardTitle(activeTable);
+    renderTableWithData(data);}
+    updateStatsLocal();
+    updatePendingIndicator();
+}
+
+function logout(){
+    syncCellsToCache();
+    if(cache[activeTable]){const cols=getEditableColumns(activeTable);const upd={};for(let r=1;r<=ROWS_COUNT;r++){if(!cache[activeTable][r])continue;cols.forEach(c=>{upd[r+'/'+c]=cache[activeTable][r][c];});MI_COLS.forEach(mc=>{upd[r+'/'+mc]=cache[activeTable][r][mc]||'';});}db.ref(fbTablesPath(activeTable)).update(upd);}
+    teardownRealtimeListeners();
+    currentUser=null;currentSupId=null;Object.keys(cache).forEach(k=>delete cache[k]);Object.keys(cacheTimestamps).forEach(k=>delete cacheTimestamps[k]);activeTable=1;totalFilled=0;workerTotalFilled=0;currentTableFilled=0;workersCache=null;newWorkerSel={};supervisorsCache={};
+    const ra=document.getElementById('roleAdmin');if(ra)ra.style.display='none';
+    const rs=document.getElementById('roleSup');if(rs)rs.style.display='none';
+    const rw=document.getElementById('roleWrk');if(rw)rw.style.display='none';
+    document.getElementById('loginScreen').classList.remove('hidden');
+    document.getElementById('topNav').style.display='none';document.getElementById('mainArea').style.display='none';
+    document.getElementById('loginInput').value='';document.getElementById('loginError').textContent='';document.getElementById('loginInput').style.borderColor='';
+    setTimeout(()=>document.getElementById('loginInput').focus(),300);
+}
+
+function calcWorkerTotal(){if(currentUser&&currentUser.type==='worker'){let t=0;getAccessibleTables().forEach(n=>{t+=countFilledForUser(cache[n],n);});workerTotalFilled=t;}}
+
+/* ===== أزرار التنقل ===== */
+function buildNavButtons(){
+    const row=document.getElementById('tablesRow');row.innerHTML='';
+    getAccessibleTables().forEach(n=>{const btn=document.createElement('button');btn.className='tbl-btn';
+    if(n===activeTable)btn.classList.add('active');if(hasTableDataForUser(n))btn.classList.add('has-data');
+    btn.textContent=n;btn.setAttribute('data-tbl',n);btn.setAttribute('role','tab');btn.setAttribute('aria-selected',n===activeTable?'true':'false');
+    btn.addEventListener('click',()=>switchTo(n));row.appendChild(btn);});
+}
+function refreshButtonStates(){document.querySelectorAll('.tbl-btn').forEach(btn=>{const n=parseInt(btn.getAttribute('data-tbl'));btn.classList.toggle('active',n===activeTable);btn.classList.toggle('has-data',hasTableDataForUser(n));btn.setAttribute('aria-selected',n===activeTable?'true':'false');});}
+
+/* ===== تبديل الفصل ===== */
+function getCardTitle(n){
+    return t('classTitle')+' '+n;
+}
+async function switchTo(n){
+    if(n===activeTable)return;clearTimeout(saveTimeout);syncCellsToCache();
+    try{await saveToFirebase(activeTable);updateMetaInFirebase();}catch{}
+    activeTable=n;document.getElementById('statTable').textContent=n;document.getElementById('cardTitle').textContent=getCardTitle(n);refreshButtonStates();
+    // إعادة ضبط النطاق المرئي للفصل الجديد
+    visibleStart=1;visibleEnd=VISIBLE_ROWS;
+    document.getElementById('tableScroll').scrollTop=0;
+    const loader=document.getElementById('tableLoader');loader.classList.add('visible');
+    try{const data=await getTableData(n);currentTableFilled=countFilledForUser(data,n);renderTableWithData(data);updateStatsLocal();}
+    catch(e){showSnack('فشل في تحميل الفصل',true);renderTableWithData(emptyData());currentTableFilled=0;updateStatsLocal();}
+    loader.classList.remove('visible');
+    const card=document.getElementById('tableCard');card.style.animation='none';void card.offsetWidth;card.style.animation='cardIn .35s ease-out';
+}
+
+/* ===== بناء الفصل (رأس عمودي + Virtual Scrolling) ===== */
+function renderTableWithData(data){
+    const visCols=getVisibleCols(activeTable);const minW=Math.max(300,visCols.length*46);
+    const dataTable=document.getElementById('dataTable');
+    if(dataTable.style.minWidth!==minW+'px')dataTable.style.minWidth=minW+'px';
+    // الرأس العمودي - استخدم DocumentFragment
+    const head=document.getElementById('tHead');
+    const headFrag=document.createDocumentFragment();
+    visCols.forEach(col=>{const th=document.createElement('th');
+    if(col.computed){th.innerHTML='<div class="th-vert-wrap"><span class="th-vert-label" style="color:var(--gold)">'+col.label+'</span></div>';}
+    else if(col.editable){th.className=col.extra?'th-extra':'';th.innerHTML='<div class="th-vert-wrap"><div class="th-vert-btns"><button class="micro-btn paste" data-col="'+col.key+'" title="لصق"><i class="fas fa-paste"></i></button><button class="micro-btn copy" data-copycol="'+col.key+'" title="نسخ"><i class="fas fa-copy"></i></button><button class="micro-btn clear" data-clearcol="'+col.key+'" title="مسح"><i class="fas fa-xmark"></i></button></div><span class="th-vert-label">'+col.label+'</span></div>';}
+    else th.textContent=col.label;headFrag.appendChild(th);});
+    head.innerHTML='';head.appendChild(headFrag);
+    // حفظ التركيز قبل إعادة الرسم
+    const focused=document.activeElement;
+    const focusedR=focused&&focused.getAttribute?focused.getAttribute('data-r'):null;
+    const focusedC=focused&&focused.getAttribute?focused.getAttribute('data-c'):null;
+    // الجسم مع Virtual Scrolling: عرض الصفوف المرئية فقط
+    const body=document.getElementById('tBody');
+    const frag=document.createDocumentFragment();
+    const visColsLen=visCols.length;
+    // spacer علوي لشغل ارتفاع الصفوف غير المعروضة
+    if(visibleStart>1){
+        const spTop=document.createElement('tr');spTop.style.height=((visibleStart-1)*ROW_HEIGHT)+'px';spTop.setAttribute('data-spacer','top');
+        const spTd=document.createElement('td');spTd.colSpan=visColsLen;spTop.appendChild(spTd);frag.appendChild(spTop);
+    }
+    // الصفوف المرئية - استخدم textContent بدل innerHTML حيث أمكن
+    for(let r=visibleStart;r<=visibleEnd;r++){const tr=document.createElement('tr');tr.style.height=ROW_HEIGHT+'px';
+    for(let ci=0;ci<visColsLen;ci++){const col=visCols[ci];const td=document.createElement('td');
+    if(col.key==='num'){const div=document.createElement('div');div.className='row-num';div.textContent=r;td.appendChild(div);}
+    else if(col.computed){td.className='cell-mi';td.setAttribute('data-r',r);td.setAttribute('data-c',col.key);td.setAttribute('role','gridcell');td.textContent=(data[r]&&data[r][col.key])||'';}
+    else{td.className=(col.extra?'cell-extra ':'')+(col.key==='rim'?'cell-rim':'');td.contentEditable='true';td.setAttribute('data-r',r);td.setAttribute('data-c',col.key);td.setAttribute('data-num',col.numeric?'1':'0');td.setAttribute('role','gridcell');td.textContent=(data[r]&&data[r][col.key])||'';}
+    tr.appendChild(td);}frag.appendChild(tr);}
+    // spacer سفلي
+    if(visibleEnd<ROWS_COUNT){
+        const spBot=document.createElement('tr');spBot.style.height=((ROWS_COUNT-visibleEnd)*ROW_HEIGHT)+'px';spBot.setAttribute('data-spacer','bottom');
+        const spTd=document.createElement('td');spTd.colSpan=visColsLen;spBot.appendChild(spTd);frag.appendChild(spBot);
+    }
+    body.innerHTML='';body.appendChild(frag);
+    // استعادة التركيز
+    if(focusedR&&focusedC){
+        const fc=body.querySelector('td[data-r="'+focusedR+'"][data-c="'+focusedC+'"]');
+        if(fc){fc.focus();try{const range=document.createRange();range.selectNodeContents(fc);range.collapse(false);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);}catch{}}
+    }
+    // فعّل مستمع التمرير (مرة واحدة)
+    ensureScrollListener();
+}
+
+/* مستمع التمرير للـ Virtual Scrolling */
+let scrollListenerAdded=false;
+function ensureScrollListener(){
+    if(scrollListenerAdded)return;
+    const scrollEl=document.getElementById('tableScroll');
+    if(!scrollEl)return;
+    scrollEl.addEventListener('scroll',onScrollRender,{passive:true});
+    scrollListenerAdded=true;
+}
+function onScrollRender(){
+    if(scrollRafId)return;
+    scrollRafId=requestAnimationFrame(()=>{
+        scrollRafId=null;
+        const scrollEl=document.getElementById('tableScroll');
+        const scrollTop=scrollEl.scrollTop;
+        const newStart=Math.max(1,Math.floor(scrollTop/ROW_HEIGHT)-SCROLL_BUFFER);
+        const newEnd=Math.min(ROWS_COUNT,newStart+VISIBLE_ROWS+SCROLL_BUFFER*2);
+        // أعد الرسم فقط إذا تغيّر النطاق بشكل كافٍ (تجنب إعادة الرسم لكل بكسل)
+        if(newStart!==visibleStart||newEnd!==visibleEnd){
+            // احفظ أي تعديلات معلقة في DOM قبل إعادة الرسم
+            syncCellsToCache();
+            visibleStart=newStart;visibleEnd=newEnd;
+            renderTableWithData(cache[activeTable]);
+        }
+    });
+}
+
+function syncCellsToCache(){
+    const cells=document.querySelectorAll('#tBody td[contenteditable]');
+    if(!cells.length)return;
+    const data=cache[activeTable]||emptyData();
+    for(let i=0,len=cells.length;i<len;i++){
+        const td=cells[i];
+        const r=parseInt(td.getAttribute('data-r'));
+        const c=td.getAttribute('data-c');
+        if(!data[r])data[r]={};
+        data[r][c]=td.textContent.trim();
+    }
+    cache[activeTable]=data;
+}
+
+/* ===== أحداث الفصل ===== */
+const tBody=document.getElementById('tBody');
+tBody.addEventListener('input',e=>{const td=e.target;if(!td.hasAttribute('data-r'))return;if(td.getAttribute('data-num')==='1'){const cl=td.textContent.replace(/[^\d.\-]/g,'');if(cl!==td.textContent){const sel=window.getSelection();const off=sel.focusOffset-(td.textContent.length-cl.length);td.textContent=cl;try{const range=document.createRange();range.setStart(td.firstChild||td,Math.max(0,off));range.collapse(true);sel.removeAllRanges();sel.addRange(range);}catch{}}}});
+tBody.addEventListener('focusout',e=>{const td=e.target;if(!td.hasAttribute('data-r'))return;td.classList.remove('cell-error');const r=parseInt(td.getAttribute('data-r'));const c=td.getAttribute('data-c');const val=td.textContent.trim();if(td.getAttribute('data-num')==='1'&&val!==''&&isNaN(parseFloat(val))){td.classList.add('cell-error');return;}
+// تحقق من الحد الأقصى للدرجة في الجدول الرئيسي
+if(val!==''&&isGradeCell(c)){const numVal=parseFloat(val);const gMax=getGradeMax(c);if(!isNaN(numVal)&&numVal>gMax){td.classList.add('cell-error');const prevVal=(cache[activeTable]&&cache[activeTable][r]&&cache[activeTable][r][c])||'';td.textContent=prevVal;showSnack(t('gradeOverLimit')+' ('+gMax+')',true);return;}}
+const data=cache[activeTable]||emptyData();if(!data[r])data[r]={};// سجّل الطابع الزمني للخلية المعدّلة
+const prevVal=data[r][c];data[r][c]=val;if(prevVal!==val){recordCellTimestamp(activeTable,r,c);}// إذا كانت الخلية المعدّلة هي D1/D2/D3 لمادة، أعد حساب MI وأحدّث DOM
+const miSub=SUBJECTS.find(sub=>c===sub+'_D1'||c===sub+'_D2'||c===sub+'_D3');
+if(miSub){data[r][miSub+'_MI']=computeMI(data,r,miSub);const miCell=document.querySelector('#tBody td.cell-mi[data-r="'+r+'"][data-c="'+miSub+'_MI"]');if(miCell)miCell.textContent=data[r][miSub+'_MI'];}
+cache[activeTable]=data;lsSaveData(activeTable,data);const nf=countFilledForUser(data,activeTable);if(nf!==currentTableFilled){if(currentUser.type==='worker')workerTotalFilled=workerTotalFilled-currentTableFilled+nf;currentTableFilled=nf;updateStatsLocal();refreshButtonStates();}scheduleSave();});
+tBody.addEventListener('paste',e=>{const td=e.target;if(!td.hasAttribute('data-r'))return;if(td.getAttribute('data-num')==='1'){e.preventDefault();const text=(e.clipboardData||window.clipboardData).getData('text');td.textContent=text.replace(/[^\d.\-]/g,'');}});
+tBody.addEventListener('keydown',e=>{const td=e.target;if(!td.hasAttribute('data-r'))return;const row=parseInt(td.getAttribute('data-r'));const colKey=td.getAttribute('data-c');const visCols=getVisibleCols(activeTable);const colIdx=visCols.findIndex(c=>c.key===colKey);let targetR=row,targetC=colKey;if(e.key==='Enter'){e.preventDefault();targetR=row+1;}else if(e.key==='Tab'){e.preventDefault();if(e.shiftKey){if(colIdx>1)targetC=visCols[colIdx-1].key;else if(row>1){targetR=row-1;targetC=visCols[visCols.length-1].key;}}else{if(colIdx<visCols.length-1)targetC=visCols[colIdx+1].key;else if(row<ROWS_COUNT){targetR=row+1;targetC=visCols[1].key;}}}else if(e.key==='ArrowDown'&&e.ctrlKey){e.preventDefault();targetR=row+1;}else if(e.key==='ArrowUp'&&e.ctrlKey){e.preventDefault();targetR=row-1;}else return;if(targetR<1||targetR>ROWS_COUNT)return;// إذا كان الصف الهدف خارج النطاق المرئي، حدّث النطاق
+if(targetR<visibleStart||targetR>visibleEnd){syncCellsToCache();if(targetR<visibleStart)visibleStart=Math.max(1,targetR-5);else visibleStart=Math.max(1,targetR-VISIBLE_ROWS+5);visibleEnd=Math.min(ROWS_COUNT,visibleStart+VISIBLE_ROWS-1);renderTableWithData(cache[activeTable]);}const target=document.querySelector('#tBody td[data-r="'+targetR+'"][data-c="'+targetC+'"]');if(target&&target.contentEditable==='true'){target.focus();const range=document.createRange();range.selectNodeContents(target);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);}});
+
+/* ===== فتح نافذة الإدخال العمودي عند الضغط على خانة درجة ===== */
+tBody.addEventListener('click',e=>{
+    const td=e.target.closest('td[contenteditable="true"]');if(!td)return;
+    // فقط عند النقر الفعلي بالماوس (وليس التنقل بلوحة المفاتيح)
+    if(!e.isTrusted||e.detail===0)return;
+    const colKey=td.getAttribute('data-c');if(!isGradeCell(colKey))return;
+    const r=parseInt(td.getAttribute('data-r'));
+    if(td.getAttribute('data-num')!=='1')return;
+    openColumnInputDialog(colKey,r);
+});
+
+/* ===== أزرار الرأس ===== */
+let pendingClearCol=null;
+let pasteCol=null;
+document.getElementById('tHead').addEventListener('click',e=>{
+    const pb=e.target.closest('.micro-btn.paste');if(pb){openColumnInputDialog(pb.getAttribute('data-col'));return;}
+    const cb=e.target.closest('.micro-btn.copy');if(cb){copyColumn(cb.getAttribute('data-copycol'));return;}
+    const clb=e.target.closest('.micro-btn.clear');if(clb){pendingClearCol=clb.getAttribute('data-clearcol');document.getElementById('clearColName').textContent=COLS.find(c=>c.key===pendingClearCol).label;openOverlay('clearColOverlay');return;}
+});
+
+/* ===== نسخ عمود ===== */
+function copyColumn(colKey){const data=cache[activeTable]||emptyData();const ci=COLS.find(c=>c.key===colKey);const vals=[];for(let r=1;r<=ROWS_COUNT;r++){const v=(data[r]&&data[r][colKey])?data[r][colKey].trim():'';vals.push(ci.numeric?(v!==''?v:'0'):v);}const txt=vals.join('\n');navigator.clipboard.writeText(txt).then(()=>showSnack('تم النسخ')).catch(()=>{const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');showSnack('تم النسخ');}catch{showSnack('فشل',true);}document.body.removeChild(ta);});}
+
+/* ===== إدخال الدرجات العمودية (عمود مستقل بالأرقام فقط) =====
+   عند الضغط على زر اللصق في رأس أي عمود، أو عند الضغط على خانة درجة في الجدول،
+   تُفتح نافذة تعرض عموداً مستقلاً مرقّماً (1..100) مع حقل إدخال لكل صف فقط
+   (بدون عمود الاسم). يستطيع المستخدم التنقل بين الحقول بـ Enter/Tab/الأسهم،
+   ثم الضغط على "حفظ" لتخزين جميع القيم دفعة واحدة في العمود المناسب. */
+let _colInputFirstField=null;
+let _colInputMax=999;
+function openColumnInputDialog(colKey,focusRow){
+    pasteCol=colKey;
+    const ci=COLS.find(c=>c.key===colKey);if(!ci)return;
+    const data=cache[activeTable]||emptyData();
+    _colInputMax=getGradeMax(colKey);
+    // عنوان النافذة + رأس عمود القيمة يعرض اسم العمود
+    document.getElementById('pasteTitle').textContent=t('enterGrades');
+    const valHead=document.getElementById('colInputValHead');
+    if(valHead)valHead.textContent=ci.label;
+    const descEl=document.getElementById('pasteDesc');
+    if(descEl)descEl.textContent=t('enterGradesDesc');
+    // عرض الحد الأقصى
+    const limitEl=document.getElementById('colInputLimit');
+    if(limitEl){limitEl.textContent=t('maxLimitLabel')+': '+_colInputMax;limitEl.classList.remove('over');}
+    // بناء صفوف الإدخال
+    const body=document.getElementById('colInputBody');
+    body.innerHTML='';
+    const frag=document.createDocumentFragment();
+    const isNumeric=!!ci.numeric;
+    // عرض 100 صف دائماً في نافذة الإدخال (مطابقة لعدد خانات العمود)
+    const rowsToShow=ROWS_COUNT;
+    _colInputFirstField=null;
+    for(let r=1;r<=rowsToShow;r++){
+        const tr=document.createElement('tr');
+        // رقم الصف
+        const tdNum=document.createElement('td');tdNum.className='ci-num';tdNum.textContent=r;tr.appendChild(tdNum);
+        // حقل الإدخال (بدون عمود الاسم)
+        const currentVal=(data[r]&&data[r][colKey])?data[r][colKey]:'';
+        const tdVal=document.createElement('td');tdVal.className='ci-val';
+        const input=document.createElement('input');
+        input.type='text';
+        input.className='ci-field'+(currentVal!==''?' has-value':'');
+        input.value=currentVal;
+        input.setAttribute('data-r',r);
+        input.setAttribute('inputmode',isNumeric?'decimal':'text');
+        input.setAttribute('autocomplete','off');
+        input.setAttribute('spellcheck','false');
+        // تحقق من تجاوز الحد عند فتح النافذة
+        if(currentVal!==''){const cv=parseFloat(currentVal);if(!isNaN(cv)&&cv>_colInputMax){input.classList.add('cell-error');}}
+        // فلترة الأرقام + التحقق من الحد الأقصى أثناء الكتابة
+        input.addEventListener('input',function(e){
+            if(isNumeric){
+                const cl=e.target.value.replace(/[^\d.\-]/g,'');
+                if(cl!==e.target.value){
+                    const pos=e.target.selectionStart-(e.target.value.length-cl.length);
+                    e.target.value=cl;
+                    try{e.target.setSelectionRange(Math.max(0,pos),Math.max(0,pos));}catch{}
+                }
+            }
+            const v=e.target.value.trim();const numV=parseFloat(v);
+            // تحقق من الحد الأقصى
+            if(v!==''&&isNumeric&&!isNaN(numV)&&numV>_colInputMax){e.target.classList.add('cell-error');if(limitEl)limitEl.classList.add('over');}
+            else{
+                e.target.classList.remove('cell-error');
+                let anyOver=false;
+                body.querySelectorAll('.ci-field').forEach(f=>{const fv=parseFloat(f.value);if(f.value.trim()!==''&&!isNaN(fv)&&fv>_colInputMax){anyOver=true;}});
+                if(limitEl)limitEl.classList.toggle('over',anyOver);
+            }
+            e.target.classList.toggle('has-value',v!=='');
+            updateColInputCount();
+        });
+        // التنقل بلوحة المفاتيح: Enter/Tab للأسفل، الأسهم لأعلى/أسفل
+        input.addEventListener('keydown',function(e){
+            const fields=Array.from(body.querySelectorAll('.ci-field'));
+            const idx=fields.indexOf(e.target);
+            if(e.key==='Enter'){e.preventDefault();if(idx<fields.length-1)fields[idx+1].focus();else document.getElementById('pasteApplyBtn').focus();return;}
+            if(e.key==='ArrowDown'){e.preventDefault();if(idx<fields.length-1){fields[idx+1].focus();fields[idx+1].select();}return;}
+            if(e.key==='ArrowUp'){e.preventDefault();if(idx>0){fields[idx-1].focus();fields[idx-1].select();}return;}
+        });
+        // لصق داخل الحقل: إذا يحتوي أسطر متعددة، وزّعها على الحقول التالية
+        input.addEventListener('paste',function(e){
+            const text=(e.clipboardData||window.clipboardData).getData('text');
+            if(text.indexOf('\n')===-1&&text.indexOf('\t')===-1)return;
+            e.preventDefault();
+            const lines=text.split(/[\r\n\t]/).map(l=>l.trim()).filter(l=>l!=='');
+            const fields=Array.from(body.querySelectorAll('.ci-field'));
+            const idx=fields.indexOf(e.target);
+            for(let i=0;i<lines.length&&idx+i<fields.length;i++){
+                let v=lines[i];
+                if(isNumeric)v=v.replace(/[^\d.\-]/g,'');
+                fields[idx+i].value=v;
+                fields[idx+i].classList.toggle('has-value',v.trim()!=='');
+                const nv=parseFloat(v);
+                if(v.trim()!==''&&isNumeric&&!isNaN(nv)&&nv>_colInputMax){fields[idx+i].classList.add('cell-error');}
+                else{fields[idx+i].classList.remove('cell-error');}
+            }
+            updateColInputCount();
+            const nextIdx=Math.min(idx+lines.length,fields.length-1);
+            fields[nextIdx].focus();
+        });
+        tdVal.appendChild(input);tr.appendChild(tdVal);
+        frag.appendChild(tr);
+        if(!_colInputFirstField)_colInputFirstField=input;
+    }
+    body.appendChild(frag);
+    updateColInputCount();
+    openOverlay('pasteOverlay');
+    // التركيز على الصف المحدد (إن وُجد) أو أول حقل فارغ
+    setTimeout(()=>{
+        const scroll=document.getElementById('colInputScroll');
+        const fields=body.querySelectorAll('.ci-field');
+        let target=null;
+        if(focusRow&&focusRow>=1&&focusRow<=rowsToShow){
+            target=body.querySelector('.ci-field[data-r="'+focusRow+'"]');
+        }
+        if(!target){
+            for(let i=0;i<fields.length;i++){if(!fields[i].classList.contains('has-value')){target=fields[i];break;}}
+        }
+        if(!target)target=_colInputFirstField;
+        if(target){
+            target.focus();try{target.select();}catch{}
+            // مرر إلى الحقل المركّز
+            if(scroll&&target){
+                const tr=target.closest('tr');
+                if(tr){
+                    const targetOffset=tr.offsetTop;
+                    const targetH=tr.offsetHeight;
+                    const viewH=scroll.clientHeight;
+                    if(targetOffset<scroll.scrollTop||targetOffset+targetH>scroll.scrollTop+viewH){
+                        scroll.scrollTop=Math.max(0,targetOffset-viewH/2+targetH/2);
+                    }
+                }
+            }
+        }
+        if(scroll&&!focusRow)scroll.scrollTop=0;
+    },300);
+}
+
+/* تحديث عدّاد الحقول المعبأة */
+function updateColInputCount(){
+    const body=document.getElementById('colInputBody');if(!body)return;
+    const fields=body.querySelectorAll('.ci-field');
+    let filled=0;
+    for(let i=0;i<fields.length;i++){if(fields[i].value.trim()!=='')filled++;}
+    const fEl=document.getElementById('colInputFilled');
+    const tEl=document.getElementById('colInputTotal');
+    if(fEl)fEl.textContent=filled;
+    if(tEl)tEl.textContent=fields.length;
+}
+
+/* حفظ جميع قيم العمود دفعة واحدة (مع تخطي القيم التي تتجاوز الحد) */
+async function applyColumnInput(){
+    if(!pasteCol)return;
+    const body=document.getElementById('colInputBody');
+    const fields=body.querySelectorAll('.ci-field');
+    const btn=document.getElementById('pasteApplyBtn');
+    btn.disabled=true;btn.innerHTML='<i class=\"fas fa-spinner fa-spin\"></i>&nbsp; <span>'+t('saving')+'</span>';
+    const colInfo=COLS.find(c=>c.key===pasteCol);
+    const data=cache[activeTable]||emptyData();
+    let applied=0;let skipped=0;
+    for(let i=0;i<fields.length;i++){
+        const field=fields[i];
+        const r=parseInt(field.getAttribute('data-r'));
+        const val=field.value.trim();
+        if(!data[r])data[r]={};
+        if(colInfo.numeric){
+            const cl=val.replace(/[^\d.\-]/g,'');
+            if(cl!==''&&!isNaN(parseFloat(cl))){
+                const numVal=parseFloat(cl);
+                // تخطي القيم فوق الحد المسموح
+                if(numVal>_colInputMax){skipped++;continue;}
+                data[r][pasteCol]=cl;
+            }else{data[r][pasteCol]='';}
+        }else data[r][pasteCol]=val;
+        recordCellTimestamp(activeTable,r,pasteCol);
+        if(val!=='')applied++;
+    }
+    // إذا كان العمود D1/D2/D3 لمادة، أعد حساب MI لكل صف
+    const pasteMiSub=SUBJECTS.find(sub=>pasteCol===sub+'_D1'||pasteCol===sub+'_D2'||pasteCol===sub+'_D3');
+    if(pasteMiSub){for(let r=1;r<=ROWS_COUNT;r++){data[r][pasteMiSub+'_MI']=computeMI(data,r,pasteMiSub);}}
+    cache[activeTable]=data;lsSaveData(activeTable,data);
+    try{
+        if(isConnected){
+            const upd={};
+            for(let i=0;i<fields.length;i++){const r=parseInt(fields[i].getAttribute('data-r'));upd[r+'/'+pasteCol]=data[r][pasteCol];if(pasteMiSub)upd[r+'/'+pasteMiSub+'_MI']=data[r][pasteMiSub+'_MI'];}
+            await db.ref(fbTablesPath(activeTable)).update(upd);
+            lsRemovePending(activeTable);
+        }else{lsAddPending(activeTable);}
+        const nf=countFilledForUser(data,activeTable);
+        if(currentUser.type==='worker')workerTotalFilled=workerTotalFilled-currentTableFilled+nf;else updateMetaInFirebase();
+        currentTableFilled=nf;updateStatsLocal();refreshButtonStates();
+        visibleStart=1;visibleEnd=VISIBLE_ROWS;document.getElementById('tableScroll').scrollTop=0;
+        renderTableWithData(data);closeOverlay('pasteOverlay');
+        let msg=t('gradesSaved')+' ('+applied+')'+(!isConnected?' ('+t('offlineMode')+')':'');
+        if(skipped>0)msg+=' - '+t('gradesSkipped')+': '+skipped;
+        showSnack(msg);
+    }catch(e){
+        lsAddPending(activeTable);
+        showSnack(t('offlineMsg'));
+        visibleStart=1;visibleEnd=VISIBLE_ROWS;document.getElementById('tableScroll').scrollTop=0;
+        renderTableWithData(data);closeOverlay('pasteOverlay');
+    }
+    btn.disabled=false;btn.innerHTML='<i class=\"fas fa-floppy-disk\"></i>&nbsp; <span>'+t('save')+'</span>';
+}
+
+/* لصق من الحافظة في حقول الإدخال */
+async function fillInputsFromClipboard(){
+    let text='';
+    try{text=await navigator.clipboard.readText();}catch(e){text='';}
+    if(!text){showSnack(t('clipboardEmpty'),true);return;}
+    const lines=text.split(/[\r\n\t]/).map(l=>l.trim());
+    const fields=document.querySelectorAll('#colInputBody .ci-field');
+    const colInfo=COLS.find(c=>c.key===pasteCol);
+    let count=0;
+    for(let i=0;i<Math.min(lines.length,fields.length);i++){
+        let v=lines[i];
+        if(colInfo&&colInfo.numeric)v=v.replace(/[^\d.\-]/g,'');
+        fields[i].value=v;
+        fields[i].classList.toggle('has-value',v.trim()!=='');
+        if(v.trim()!=='')count++;
+    }
+    updateColInputCount();
+    showSnack(t('pastedFromClipboard')+' ('+count+')');
+}
+
+/* مسح جميع حقول الإدخال */
+function clearAllColInputs(){
+    const fields=document.querySelectorAll('#colInputBody .ci-field');
+    fields.forEach(f=>{f.value='';f.classList.remove('has-value');});
+    updateColInputCount();
+    showSnack(t('fieldsCleared'));
+}
+
+/* ===== مسح عمود (مع تأكيد) ===== */
+async function confirmClearColumn(){
+    if(!pendingClearCol)return;
+    const colKey=pendingClearCol;pendingClearCol=null;
+    const btn=document.getElementById('clearColConfirmBtn');if(btn){btn.disabled=true;btn.textContent='جاري المسح...';}
+    const data=cache[activeTable]||emptyData();
+    const upd={};
+    for(let r=1;r<=ROWS_COUNT;r++){data[r][colKey]='';upd[r+'/'+colKey]='';recordCellTimestamp(activeTable,r,colKey);}
+    // إذا كان العمود D1/D2/D3 لمادة، أعد حساب MI لكل صف
+    const clearMiSub=SUBJECTS.find(sub=>colKey===sub+'_D1'||colKey===sub+'_D2'||colKey===sub+'_D3');
+    if(clearMiSub){for(let r=1;r<=ROWS_COUNT;r++){data[r][clearMiSub+'_MI']=computeMI(data,r,clearMiSub);upd[r+'/'+clearMiSub+'_MI']=data[r][clearMiSub+'_MI'];}}
+    cache[activeTable]=data;lsSaveData(activeTable,data);
+    try{
+        if(isConnected){
+            await db.ref(fbTablesPath(activeTable)).update(upd);
+            lsRemovePending(activeTable);
+        }else{
+            lsAddPending(activeTable);
+        }
+        const nf=countFilledForUser(data,activeTable);
+        if(currentUser.type==='worker')workerTotalFilled=workerTotalFilled-currentTableFilled+nf;else updateMetaInFirebase();
+        currentTableFilled=nf;updateStatsLocal();refreshButtonStates();renderTableWithData(data);
+        closeOverlay('clearColOverlay');
+        showSnack('تم مسح العمود'+(!isConnected?' (محلياً)':''));
+    }catch(e){
+        lsAddPending(activeTable);
+        closeOverlay('clearColOverlay');
+        showSnack('تم الحفظ محلياً - سيتم الرفع عند عودة الإنترنت');
+        renderTableWithData(data);
+    }
+    if(btn){btn.disabled=false;btn.textContent='نعم، امسح';}
+}
+
+/* ===== مسح فصل ===== */
+function openConfirmClear(){openOverlay('clearOverlay');}
+async function confirmClear(){
+    const btn=document.getElementById('clearConfirmBtn');btn.disabled=true;btn.textContent='جاري المسح...';
+    const cols=getEditableColumns(activeTable);const data=cache[activeTable]||emptyData();const upd={};
+    for(let r=1;r<=ROWS_COUNT;r++){cols.forEach(c=>{data[r][c]='';upd[r+'/'+c]='';recordCellTimestamp(activeTable,r,c);});MI_COLS.forEach(mc=>{data[r][mc]='';upd[r+'/'+mc]='';});}
+    cache[activeTable]=data;lsSaveData(activeTable,data);
+    try{
+        if(isConnected){
+            await db.ref(fbTablesPath(activeTable)).update(upd);
+            lsRemovePending(activeTable);
+        }else{
+            lsAddPending(activeTable);
+        }
+        if(currentUser.type==='worker')workerTotalFilled=workerTotalFilled-currentTableFilled;else updateMetaInFirebase();
+        currentTableFilled=0;updateStatsLocal();refreshButtonStates();renderTableWithData(data);closeOverlay('clearOverlay');
+        showSnack('تم مسح الفصل'+(!isConnected?' (محلياً)':''));
+    }catch(e){
+        lsAddPending(activeTable);
+        showSnack('تم الحفظ محلياً - سيتم الرفع عند عودة الإنترنت');
+        renderTableWithData(data);closeOverlay('clearOverlay');
+    }
+    btn.disabled=false;btn.textContent='نعم، امسح';
+}
+
+/* ===== تصدير ===== */
+// بيانات تصدير العامل المؤقتة
+let _workerExportData=null;
+
+// تصدير PDF للعامل: يفتح نافذة لإدخال اسم الأستاذ واسم الفصل وضارب كل مادة
+async function exportWorkerPDF(){
+    // مزامنة أي تعديلات معلقة في الجدول إلى الذاكرة قبل التصدير
+    syncCellsToCache();
+    const data=cache[activeTable]||emptyData();
+    // استخراج مواد العامل من الأعمدة القابلة للتعديل في الفصل الحالي
+    const editableCols=getEditableColumns(activeTable);
+    const workerSubjects=[];
+    editableCols.forEach(col=>{
+        const match=col.match(/^([A-Za-z]+)_/);
+        if(match&&SUBJECTS.includes(match[1])&&!workerSubjects.includes(match[1])){
+            workerSubjects.push(match[1]);
+        }
+    });
+    if(workerSubjects.length===0){showSnack('لا توجد مواد للتصدير',true);return;}
+    // حساب قائمة التلاميذ الفعليين (لديهم اسم أو درجات)
+    const pupilList=[];
+    for(let r=1;r<=ROWS_COUNT;r++){
+        if(hasPupilData(data,r))pupilList.push(r);
+    }
+    if(pupilList.length===0){showSnack('لا توجد بيانات للتصدير',true);return;}
+
+    // حفظ البيانات المؤقتة للاستخدام عند توليد PDF
+    _workerExportData={data,workerSubjects,pupilList};
+
+    // تعبئة شبكة الضوارب لكل مادة
+    const grid=document.getElementById('workerExportCoefGrid');
+    let coefHtml='';
+    workerSubjects.forEach(sub=>{
+        const subName=SUBJECT_NAMES_AR[sub]||sub;
+        coefHtml+='<div class="export-coef-item"><label>'+subName+' ('+sub+')</label><input type="number" min="0" step="0.5" value="1" data-sub="'+sub+'" class="export-coef-input"></div>';
+    });
+    grid.innerHTML=coefHtml;
+
+    // فتح النافذة
+    openOverlay('workerExportOverlay');
+    // تركيز حقل اسم الأستاذ
+    setTimeout(()=>{const inp=document.getElementById('workerExportTeacherName');if(inp)inp.focus();},300);
+}
+
+// حساب المعدل والمجموع للعامل بناءً على الدرجات المملوءة
+// القاعدة: إذا وُجدت C3 → نستخدم صيغة C3؛ وإلا إذا وُجدت C2 → صيغة C2؛ وإلا إذا وُجدت C1 → صيغة C1
+function computeWorkerAvgAndTotal(miStr,c1Str,c2Str,c3Str,coef){
+    const c1Filled=c1Str&&c1Str.trim()!=='';
+    const c2Filled=c2Str&&c2Str.trim()!=='';
+    const c3Filled=c3Str&&c3Str.trim()!=='';
+    if(!c1Filled&&!c2Filled&&!c3Filled)return {avg:'',total:''};
+    const mi=parseFloat(miStr)||0;
+    const c1=parseFloat(c1Str)||0;
+    const c2=parseFloat(c2Str)||0;
+    const c3=parseFloat(c3Str)||0;
+    let avg;
+    if(c3Filled){
+        // C3: (MI + C1 + C2 + C3) / 9
+        avg=(mi+c1+c2+c3)/9;
+    }else if(c2Filled){
+        // C2: (MI + C1 + C2) / 6
+        avg=(mi+c1+c2)/6;
+    }else{
+        // C1: (MI + C1) / 4
+        avg=(mi+c1)/4;
+    }
+    const total=avg*coef;
+    return {avg,total};
+}
+
+// توليد PDF للعامل بعد إدخال البيانات في النافذة
+async function generateWorkerPDF(){
+    if(!_workerExportData){showSnack('لا توجد بيانات',true);return;}
+    const {data,workerSubjects,pupilList}=_workerExportData;
+    const teacherName=document.getElementById('workerExportTeacherName').value.trim();
+    const className=document.getElementById('workerExportClassName').value.trim();
+    const schoolYear=document.getElementById('workerExportSchoolYear').value.trim();
+    const institutionName=document.getElementById('workerExportInstitutionName').value.trim();
+    // قراءة الضوارب من النافذة
+    const coeffs={};
+    document.querySelectorAll('#workerExportCoefGrid .export-coef-input').forEach(inp=>{
+        const sub=inp.getAttribute('data-sub');
+        const v=parseFloat(inp.value);
+        coeffs[sub]=isNaN(v)?0:v;
+    });
+
+    const btn=document.getElementById('workerGenerateBtn');
+    if(btn){btn.disabled=true;btn.textContent='جاري التوليد...';}
+    showSnack('جاري توليد ملف PDF...');
+
+    try{
+        const {jsPDF}=window.jspdf;
+        const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+        // عدد التلاميذ في كل صفحة (37 تلميذ لكل صفحة A4)
+        const PUPILS_PER_PAGE=37;
+        let isFirstPage=true;
+        let tempContainer=null;
+
+        for(let s=0;s<workerSubjects.length;s++){
+            const sub=workerSubjects[s];
+            const subNameAR=SUBJECT_NAMES_AR[sub]||sub;
+            const subNameFR=SUBJECT_NAMES_FR[sub]||sub;
+            const coef=coeffs[sub]||0;
+
+            // تقسيم التلاميذ إلى صفحات (37 تلميذ في كل صفحة)
+            const totalPages=Math.ceil(pupilList.length/PUPILS_PER_PAGE);
+            for(let page=0;page<totalPages;page++){
+                const startIdx=page*PUPILS_PER_PAGE;
+                const endIdx=Math.min(startIdx+PUPILS_PER_PAGE,pupilList.length);
+                const pagePupils=pupilList.slice(startIdx,endIdx);
+                const startRank=startIdx+1;
+                // الرأسية تظهر فقط في الصفحة الأولى من كل مادة
+                const isFirstPageOfSubject=(page===0);
+                // التواقيع تظهر فقط في آخر صفحة من آخر مادة
+                const isLastSubject=(s===workerSubjects.length-1);
+                const isLastPageOfSubject=(page===totalPages-1);
+                const isLastPage=isLastSubject&&isLastPageOfSubject;
+
+                const html=buildWorkerSubjectReportHTML(sub,subNameAR,subNameFR,data,pagePupils,startRank,teacherName,className,coef,schoolYear,isLastPage,institutionName,isFirstPageOfSubject);
+                // إنشاء حاوية جديدة لكل صفحة لتفادي مشكلة html2canvas
+                tempContainer=document.createElement('div');
+                tempContainer.style.position='fixed';
+                tempContainer.style.left='-9999px';
+                tempContainer.style.top='0';
+                tempContainer.style.background='#fff';
+                tempContainer.style.width='190mm';
+                tempContainer.innerHTML=html;
+                document.body.appendChild(tempContainer);
+                // انتظر العرض الكامل للمحتوى
+                await new Promise(r=>setTimeout(r,80));
+                const canvas=await html2canvas(tempContainer,{scale:2,useCORS:true,backgroundColor:'#fff',logging:false});
+                const imgData=canvas.toDataURL('image/jpeg',0.92);
+                const imgW=190;
+                const imgH=canvas.height*imgW/canvas.width;
+                // إزالة الحاوية المؤقتة
+                document.body.removeChild(tempContainer);
+                tempContainer=null;
+                if(!isFirstPage)pdf.addPage('a4','portrait');
+                pdf.addImage(imgData,'JPEG',10,10,imgW,Math.min(imgH,277));
+                isFirstPage=false;
+            }
+        }
+
+        const fileName='worker_export_'+(className?('fasl_'+className):'fasl'+activeTable)+'.pdf';
+        pdf.save(fileName);
+        closeOverlay('workerExportOverlay');
+        showSnack('تم توليد ملف PDF بنجاح ('+workerSubjects.length+' مادة، '+pupilList.length+' تلميذ)');
+    }catch(e){
+        console.error('خطأ في توليد PDF:',e);
+        if(tempContainer&&tempContainer.parentNode)document.body.removeChild(tempContainer);
+        showSnack('فشل في توليد PDF: '+e.message,true);
+    }
+    if(btn){btn.disabled=false;btn.innerHTML='<i class="fas fa-file-pdf"></i>&nbsp; توليد PDF';}
+}
+
+// بناء HTML لكشف درجات مادة واحدة للعامل
+// الأعمدة: الرقم | RIM | الاسم (مع المجموع) | D1 | D2 | D3 | MI | C1 | C2 | C3 | المعدل
+// الضارب يكتب في الرأسية فقط ويستخدم في الحساب
+// المجموع مدمج مع عمود الاسم (يظهر تحت الاسم)
+// الرأسية تظهر فقط في الصفحة الأولى من كل مادة (isFirstPageOfSubject=true)
+// التواقيع والتاريخ تظهر فقط في آخر صفحة (isLastPage=true)
+function buildWorkerSubjectReportHTML(sub,subNameAR,subNameFR,data,pupilList,startRank,teacherName,className,coef,schoolYear,isLastPage,institutionName,isFirstPageOfSubject){
+    const _today=new Date();
+    const _dateStr=_today.getDate()+'/'+(_today.getMonth()+1)+'/'+_today.getFullYear();
+    const displayClass=className||('الفصل رقم '+activeTable);
+    const displayTeacher=teacherName||'';
+    const displayYear=schoolYear||((_today.getFullYear()-1)+' / '+_today.getFullYear());
+    const displayInstitution=institutionName||'';
+
+    let html='<div dir="rtl" style="background:#fff;padding:10px;font-family:Tajawal,Noto Sans SC,sans-serif;color:#000;font-size:10px">';
+    // رأسية الكشف — الخط الفاصل باللون الأخضر
+    if(isFirstPageOfSubject){
+        html+='<div style="text-align:center;margin-bottom:6px;border-bottom:3px solid #059669;padding-bottom:5px">';
+        html+='<div style="font-size:18px;font-weight:900;color:#000">كشف درجات مادة: '+subNameAR+'</div>';
+        html+='<div style="font-size:14px;font-weight:700;margin-top:3px;direction:ltr;color:#000">'+subNameFR+'</div>';
+        if(displayInstitution){
+            html+='<div style="font-size:15px;font-weight:700;margin-top:4px;color:#000">المؤسسة: '+displayInstitution+'</div>';
+        }
+        if(displayTeacher){
+            html+='<div style="font-size:15px;font-weight:700;margin-top:4px;color:#000">الأستاذ: '+displayTeacher+'</div>';
+        }
+        html+='<div style="font-size:14px;font-weight:700;margin-top:3px;color:#000">'+displayClass+' — السنة الدراسية: '+displayYear+'</div>';
+        html+='<div style="font-size:14px;font-weight:700;margin-top:3px;color:#000">ضارب المادة: '+fmt(coef)+'</div>';
+        html+='</div>';
+    }
+
+    // جدول الدرجات — خطوط رقيقة، بيانات في وسط الخلايا
+    // رأس الجدول بنفس حجم الدرجات (14px)
+    // المجموع مدمج تحت الاسم
+    html+='<table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:4px;border:1px solid #999;table-layout:fixed">';
+    html+='<colgroup>';
+    html+='<col style="width:30px"><col style="width:58px"><col><col style="width:52px"><col style="width:52px"><col style="width:52px"><col style="width:52px"><col style="width:52px"><col style="width:52px"><col style="width:52px"><col style="width:52px">';
+    html+='</colgroup>';
+    html+='<thead><tr style="background:#f0f0f0;color:#000;font-weight:900;font-size:14px">';
+    html+='<th style="padding:2px 1px;border:1px solid #bbb;color:#000;vertical-align:middle">الرقم<br><span style="font-size:10px;font-weight:400">N°</span></th>';
+    html+='<th style="padding:2px 1px;border:1px solid #bbb;color:#000;vertical-align:middle">RIM</th>';
+    html+='<th style="padding:2px 2px;border:1px solid #bbb;text-align:right;color:#000;vertical-align:middle">الاسم<br><span style="font-size:10px;font-weight:400">Nom</span></th>';
+    html+='<th style="padding:2px 1px;border:1px solid #bbb;color:#000;vertical-align:middle;font-size:17px">D1</th>';
+    html+='<th style="padding:2px 1px;border:1px solid #bbb;color:#000;vertical-align:middle;font-size:17px">D2</th>';
+    html+='<th style="padding:2px 1px;border:1px solid #bbb;color:#000;vertical-align:middle;font-size:17px">D3</th>';
+    html+='<th style="padding:2px 1px;border:1px solid #bbb;color:#1e3a8a;vertical-align:middle;font-size:17px">MI</th>';
+    html+='<th style="padding:2px 1px;border:1px solid #bbb;color:#000;vertical-align:middle;font-size:17px">C1</th>';
+    html+='<th style="padding:2px 1px;border:1px solid #bbb;color:#000;vertical-align:middle;font-size:17px">C2</th>';
+    html+='<th style="padding:2px 1px;border:1px solid #bbb;color:#000;vertical-align:middle;font-size:17px">C3</th>';
+    html+='<th style="padding:2px 1px;border:1px solid #bbb;color:#000;vertical-align:middle">المعدل<br><span style="font-size:10px;font-weight:400">Moy.</span></th>';
+    html+='</tr></thead>';
+    html+='<tbody>';
+    pupilList.forEach((r,i)=>{
+        const name=(data[r]&&data[r].name)?data[r].name.trim():'';
+        const rim=(data[r]&&data[r].rim)?data[r].rim.trim():'';
+        const d1=(data[r]&&data[r][sub+'_D1'])?data[r][sub+'_D1']:'';
+        const d2=(data[r]&&data[r][sub+'_D2'])?data[r][sub+'_D2']:'';
+        const d3=(data[r]&&data[r][sub+'_D3'])?data[r][sub+'_D3']:'';
+        const miVal=computeMI(data,r,sub);
+        const c1=(data[r]&&data[r][sub+'_C1'])?data[r][sub+'_C1']:'';
+        const c2=(data[r]&&data[r][sub+'_C2'])?data[r][sub+'_C2']:'';
+        const c3=(data[r]&&data[r][sub+'_C3'])?data[r][sub+'_C3']:'';
+        const {avg,total}=computeWorkerAvgAndTotal(miVal,c1,c2,c3,coef);
+        const avgStr=avg!==''?fmt(avg):'';
+        const totalStr=total!==''?fmt(total):'';
+        const rank=startRank+i;
+        const rowBg=i%2===0?'#fff':'#fafafa';
+        html+='<tr style="background:'+rowBg+';height:19px">';
+        html+='<td style="text-align:center;padding:1px;border:1px solid #bbb;font-weight:400;font-size:13px;color:#000;vertical-align:middle">'+rank+'</td>';
+        html+='<td style="text-align:center;padding:1px;border:1px solid #bbb;font-size:13px;color:#000;white-space:nowrap;vertical-align:middle">'+rim+'</td>';
+        html+='<td style="text-align:right;padding:1px 3px;border:1px solid #bbb;color:#000;vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px">'+name+'</td>';
+        html+='<td style="text-align:center;padding:1px;border:1px solid #bbb;font-size:14px;color:#000;font-weight:400;vertical-align:middle">'+d1+'</td>';
+        html+='<td style="text-align:center;padding:1px;border:1px solid #bbb;font-size:14px;color:#000;font-weight:400;vertical-align:middle">'+d2+'</td>';
+        html+='<td style="text-align:center;padding:1px;border:1px solid #bbb;font-size:14px;color:#000;font-weight:400;vertical-align:middle">'+d3+'</td>';
+        html+='<td style="text-align:center;padding:1px;border:1px solid #bbb;font-weight:700;font-size:14px;color:#1e3a8a;vertical-align:middle">'+miVal+'</td>';
+        html+='<td style="text-align:center;padding:1px;border:1px solid #bbb;font-size:14px;color:#000;font-weight:400;vertical-align:middle">'+c1+'</td>';
+        html+='<td style="text-align:center;padding:1px;border:1px solid #bbb;font-size:14px;color:#000;font-weight:400;vertical-align:middle">'+c2+'</td>';
+        html+='<td style="text-align:center;padding:1px;border:1px solid #bbb;font-size:14px;color:#000;font-weight:400;vertical-align:middle">'+c3+'</td>';
+        html+='<td style="text-align:center;padding:1px;border:1px solid #bbb;font-size:14px;color:#000;font-weight:700;vertical-align:middle">'+avgStr+'</td>';
+        html+='</tr>';
+    });
+    html+='</tbody>';
+    html+='</table>';
+    // التوقيع والتاريخ — فقط في آخر صفحة
+    if(isLastPage){
+        html+='<div style="display:flex;justify-content:space-between;margin-top:10px;font-size:12px;font-weight:700;color:#000">';
+        html+='<div style="text-align:center"><div>توقيع الأستاذ</div><div style="font-size:10px;font-weight:400;direction:ltr">Signature du Maître</div><div style="margin-top:18px">_____________</div></div>';
+        html+='<div style="text-align:center"><div>توقيع المدير</div><div style="font-size:10px;font-weight:400;direction:ltr">Signature du Directeur</div><div style="margin-top:18px">_____________</div></div>';
+        html+='<div style="text-align:center"><div>التاريخ</div><div style="font-size:10px;font-weight:400;direction:ltr">Date</div><div style="margin-top:10px;font-size:12px;direction:ltr">'+_dateStr+'</div></div>';
+        html+='</div>';
+    }
+    html+='</div>';
+    return html;
+}
+
+// فتح نافذة التصدير (للمشرف)
+let exportLogoData=null; // base64 للشعار
+function openExportDialog(){
+    if(!currentUser||(currentUser.type!=='supervisor'&&currentUser.type!=='admin')){exportWorkerPDF();return;}
+    // اعرض نافذة التصدير
+    renderExportCoefGrid();
+    // ضبط القيمة الافتراضية لعدد التلاميذ حسب العدد الفعلي
+    const data=cache[activeTable]||emptyData();
+    const actualCount=countActualPupils(data);
+    const fromInput=document.getElementById('exportFrom');
+    const toInput=document.getElementById('exportTo');
+    if(fromInput)fromInput.value='1';
+    if(toInput){
+        toInput.value=String(actualCount>0?actualCount:100);
+        toInput.max=String(ROWS_COUNT);
+    }
+    openOverlay('exportOverlay');
+    // إعداد معالج رفع الشعار
+    const logoInput=document.getElementById('exportLogo');
+    if(!logoInput._bound){
+        logoInput._bound=true;
+        logoInput.addEventListener('change',e=>{
+            const file=e.target.files[0];
+            if(!file){exportLogoData=null;document.getElementById('exportLogoPreview').innerHTML='<i class="fas fa-image"></i><span>لا توجد صورة</span>';return;}
+            const reader=new FileReader();
+            reader.onload=ev=>{
+                exportLogoData=ev.target.result;
+                document.getElementById('exportLogoPreview').innerHTML='<img src="'+exportLogoData+'" alt="شعار">';
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+}
+
+function renderExportCoefGrid(){
+    const grid=document.getElementById('exportCoefGrid');
+    let html='';
+    SUBJECTS.forEach(sub=>{
+        html+='<div class="export-coef-item"><label>'+sub+'</label><input type="number" min="0" step="0.5" value="1" data-sub="'+sub+'" class="export-coef-input"></div>';
+    });
+    grid.innerHTML=html;
+}
+
+function onExportPupilModeChange(){
+    const mode=document.querySelector('input[name="exportPupilMode"]:checked').value;
+    const rangeDiv=document.getElementById('exportPupilRange');
+    rangeDiv.style.display=mode==='range'?'flex':'none';
+}
+
+// أسماء المواد بالعربية والفرنسية للعرض في الكشوف
+const SUBJECT_NAMES_AR={'AR':'اللغة العربية','IR':'التربية الإسلامية','HG':'التاريخ والجغرافيا','IC':'التربية المدنية','SN':'العلوم الطبيعية','MA':'الرياضيات','PC':'الفيزياء والكيمياء','Ang':'اللغة الإنجليزية','FR':'اللغة الفرنسية','IT':'التكنلوجيا','PH':'الفلسفة','EPS':'الرياضة البدنية'};
+const SUBJECT_NAMES_FR={'AR':'Arabe','IR':'Éducation Islamique','HG':'Histoire-Géo','IC':'Éducation Civique','SN':'Sciences Naturelles','MA':'Mathématiques','PC':'Physique-Chimie','Ang':'Anglais','FR':'Français','IT':'Technologie','PH':'Philosophie','EPS':'Éducation Physique et Sportive'};
+
+// الحصول على قائمة التلاميذ المراد تصديرهم
+function getExportPupilList(){
+    const from=parseInt(document.getElementById('exportFrom').value)||1;
+    const to=parseInt(document.getElementById('exportTo').value)||100;
+    const list=[];
+    // تضمين جميع التلاميذ في النطاق المحدد بغض النظر عن وجود بيانات
+    // المستخدم حدد النطاق صراحةً فيجب احترامه وإصدار كشف لكل تلميذ في النطاق
+    for(let r=from;r<=Math.min(to,ROWS_COUNT);r++){
+        list.push(r);
+    }
+    return list;
+}
+
+// التحقق من وجود بيانات للتلميذ (اسم أو أي درجة)
+function hasPupilData(data,r){
+    if(!data[r])return false;
+    const name=(data[r].name||'').trim();
+    if(name)return true;
+    // تحقق من أي درجة في أي مادة
+    for(const sub of SUBJECTS){
+        if((data[r][sub+'_D1']||'').trim())return true;
+        if((data[r][sub+'_D2']||'').trim())return true;
+        if((data[r][sub+'_D3']||'').trim())return true;
+        if((data[r][sub+'_C1']||'').trim())return true;
+        if((data[r][sub+'_C2']||'').trim())return true;
+        if((data[r][sub+'_C3']||'').trim())return true;
+    }
+    return false;
+}
+
+// حساب العدد الفعلي للتلاميذ في الفصل الحالي
+function countActualPupils(data){
+    if(!data)return 0;
+    let count=0;
+    for(let r=1;r<=ROWS_COUNT;r++){
+        if(hasPupilData(data,r))count++;
+    }
+    return count;
+}
+
+// الحصول على ضوارب المواد
+function getExportCoeffs(){
+    const coeffs={};
+    document.querySelectorAll('.export-coef-input').forEach(inp=>{
+        const sub=inp.getAttribute('data-sub');
+        const v=parseFloat(inp.value);
+        coeffs[sub]=isNaN(v)?0:v;
+    });
+    return coeffs;
+}
+
+// حساب درجات تلميذ معين لكل المواد
+// تخطي المواد ذات الضارب الصفري (لا تظهر في الكشوف)
+function computePupilGrades(data,r,exportType,coeffs){
+    const grades=[];
+    SUBJECTS.forEach(sub=>{
+        // تخطي المواد التي ضاربها صفر
+        if(coeffs && (coeffs[sub]||0)===0)return;
+        const mi=parseFloat(data[r][sub+'_MI'])||0;
+        const c1=parseFloat(data[r][sub+'_C1'])||0;
+        const c2=parseFloat(data[r][sub+'_C2'])||0;
+        const c3=parseFloat(data[r][sub+'_C3'])||0;
+        grades.push({sub,mi,c1,c2,c3});
+    });
+    return grades;
+}
+
+// حساب مجموع مادة بناءً على نوع التصدير
+function computeSubjectTotal(grade,coef,exportType){
+    if(exportType==='C1'){
+        // (MI + C1) / 4 * coef
+        return ((grade.mi+grade.c1)/4)*coef;
+    }else if(exportType==='C2'){
+        // (MI + C1 + C2) / 6 * coef
+        return ((grade.mi+grade.c1+grade.c2)/6)*coef;
+    }else{ // C3
+        // (MI + C1 + C2 + C3) / 9 * coef
+        return ((grade.mi+grade.c1+grade.c2+grade.c3)/9)*coef;
+    }
+}
+
+// تنسيق رقم (منزلتان عشريتان أو صحيح)
+function fmt(n){
+    if(isNaN(n)||n===0)return '0';
+    return(n%1===0)?String(n):n.toFixed(2);
+}
+
+// توليد HTML لكشف تلميذ واحد (يستخدم في اللوحة المؤقتة للتصدير)
+function buildPupilReportHTML(pupilRow,pupilRank,exportType,coeffs,headerData,schoolYear,className){
+    const data=cache[activeTable]||emptyData();
+    const pupilName=(data[pupilRow]&&data[pupilRow].name&&data[pupilRow].name.trim())?data[pupilRow].name.trim():'';
+    const pupilRIM=(data[pupilRow]&&data[pupilRow].rim&&data[pupilRow].rim.trim())?data[pupilRow].rim.trim():'';
+    const pupilClass=className||(''+activeTable);
+    const grades=computePupilGrades(data,pupilRow,exportType,coeffs);
+    let totalGeneral=0;
+    let totalCoefs=0;
+    // الترتيب الجديد للأعمدة: المادة (عريض) | C1 | C2 | C3 | MI | الضارب (صغير) | المجموع | الملاحظات
+    const rows=grades.map(g=>{
+        const coef=coeffs[g.sub]||0;
+        const total=computeSubjectTotal(g,coef,exportType);
+        totalGeneral+=total;
+        totalCoefs+=coef;
+        // عمود المادة عريض
+        let cells='<td style="text-align:right;padding:4px 6px;min-width:120px;border:1px solid #000"><strong>'+SUBJECT_NAMES_AR[g.sub]+'</strong><br><span style="font-size:8px;color:#666">'+SUBJECT_NAMES_FR[g.sub]+'</span></td>';
+        // C1 (دائماً معروض) - خط رقيق بحجم أكبر
+        cells+='<td style="text-align:center;font-size:15px;font-weight:400;padding:4px 2px;border:1px solid #000">'+fmt(g.c1)+'</td>';
+        if(exportType==='C2'||exportType==='C3')cells+='<td style="text-align:center;font-size:15px;font-weight:400;padding:4px 2px;border:1px solid #000">'+fmt(g.c2)+'</td>';
+        if(exportType==='C3')cells+='<td style="text-align:center;font-size:15px;font-weight:400;padding:4px 2px;border:1px solid #000">'+fmt(g.c3)+'</td>';
+        // MI بجانب الضارب - خط رقيق
+        cells+='<td style="text-align:center;font-size:15px;font-weight:400;padding:4px 2px;border:1px solid #000">'+fmt(g.mi)+'</td>';
+        // الضارب - نفس حجم الدرجات، خط رقيق
+        cells+='<td style="text-align:center;width:38px;min-width:38px;max-width:42px;font-size:15px;font-weight:400;padding:4px 2px;border:1px solid #000">'+fmt(coef)+'</td>';
+        // المجموع بجانب الضارب - خط رقيق
+        cells+='<td style="text-align:center;font-size:15px;font-weight:400;padding:4px 2px;border:1px solid #000">'+fmt(total)+'</td>';
+        // عمود الملاحظات
+        cells+='<td style="min-width:50px;border:1px solid #000"></td>';
+        return '<tr>'+cells+'</tr>';
+    }).join('');
+    const generalAvg=totalCoefs>0?totalGeneral/totalCoefs:0;
+    // عدد الأعمدة للدمج في صف المعدل العام = المادة + C1 + [C2] + [C3] + MI + الضارب
+    const mergeColsCount=2+1+(exportType==='C3'?2:(exportType==='C2'?1:0))+1; // المادة(1) + C1(1) + [C2]+[C3] + MI(1) + الضارب(1)
+    // رأس الكشف
+    let html='<div class="pdf-report" dir="rtl" style="background:#fff;padding:12px;font-family:Tajawal,Noto Sans SC,sans-serif;color:#000;font-size:10px">';
+    // الرأسية: ثلاثة أعمدة (يمين عربي - وسط شعار - يسار فرنسي) - نفس الحجم واللون الأسود
+    html+='<div style="display:flex;align-items:flex-start;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:6px">';
+    // يمين: العبارات العربية - حجم موحد وكبير
+    html+='<div style="flex:1;text-align:right;font-weight:700;font-size:12px;line-height:1.6;color:#000">';
+    html+='<div>'+headerData.r1+'</div>';
+    html+='<div>'+headerData.r2+'</div>';
+    html+='<div>'+headerData.r3+'</div>';
+    html+='<div>'+headerData.r4+'</div>';
+    html+='<div>'+headerData.r5+'</div>';
+    html+='</div>';
+    // وسط: الشعار
+    html+='<div style="flex:0 0 60px;text-align:center">';
+    if(headerData.logo){
+        html+='<img src="'+headerData.logo+'" style="width:48px;height:48px;object-fit:contain">';
+    }else{
+        html+='<div style="width:48px;height:48px;border:1px dashed #999;display:flex;align-items:center;justify-content:center;font-size:7px;color:#999">شعار</div>';
+    }
+    html+='</div>';
+    // يسار: العبارات الفرنسية - نفس حجم العربية
+    html+='<div style="flex:1;text-align:left;font-weight:700;font-size:12px;line-height:1.6;direction:ltr;color:#000">';
+    html+='<div>'+headerData.l1+'</div>';
+    html+='<div>'+headerData.l2+'</div>';
+    html+='<div>'+headerData.l3+'</div>';
+    html+='<div>'+headerData.l4+'</div>';
+    html+='<div>'+headerData.l5+'</div>';
+    html+='</div>';
+    html+='</div>';
+    // عنوان: يختلف حسب نوع التصدير
+    const titleMap={
+        'C1':'كشف درجات الامتحان الأول',
+        'C2':'كشف درجات الامتحان الثاني',
+        'C3':'كشف درجات الامتحان النهائي'
+    };
+    const titleFRMap={
+        'C1':'Relevé de Notes du 1er Examen',
+        'C2':'Relevé de Notes du 2ème Examen',
+        'C3':'Relevé de Notes - Examen Final'
+    };
+    const titleAR=titleMap[exportType]||'كشف الدرجات';
+    const titleFR=titleFRMap[exportType]||'Relevé de Notes';
+    html+='<div style="text-align:center;margin:8px 0"><div style="font-size:15px;font-weight:700;color:#000">'+titleAR+'</div><div style="font-size:11px;font-weight:700;margin-top:2px;direction:ltr;color:#000">'+titleFR+'</div></div>';
+    // السنة الدراسية أسفل العنوان (مرة واحدة فقط)
+    html+='<div style="text-align:center;font-size:11px;font-weight:700;margin:4px 0 8px;color:#000">السنة الدراسية: '+schoolYear+'</div>';
+    // بينات التلميذ - حجم أكبر
+    html+='<div style="display:flex;justify-content:space-around;margin:8px 0;font-size:13px;font-weight:700;flex-wrap:wrap;gap:8px;color:#000">';
+    html+='<span>الاسم: '+pupilName+'</span>';
+    html+='<span>الفصل: '+pupilClass+'</span>';
+    html+='<span>الرقم: '+pupilRank+'</span>';
+    html+='<span>RIM: '+pupilRIM+'</span>';
+    html+='</div>';
+    // فصل الدرجات - الترتيب الجديد: المادة | C1 | [C2] | [C3] | MI | الضارب | المجموع | الملاحظات
+    const isC3=exportType==='C3';
+    const isC2=exportType==='C2';
+    let headerCells='<th style="text-align:right;min-width:120px">المادة<br><span style="font-size:7px;font-weight:400">Matière</span></th>';
+    headerCells+='<th>C1</th>';
+    if(isC2||isC3)headerCells+='<th>C2</th>';
+    if(isC3)headerCells+='<th>C3</th>';
+    headerCells+='<th>MI</th>';
+    headerCells+='<th style="width:36px;min-width:36px;max-width:40px">الضارب<br><span style="font-size:7px;font-weight:400">Coef</span></th>';
+    headerCells+='<th>المجموع<br><span style="font-size:7px;font-weight:400">Total</span></th>';
+    headerCells+='<th style="min-width:50px">الملاحظات<br><span style="font-size:7px;font-weight:400">Obs.</span></th>';
+    html+='<table style="width:100%;border-collapse:collapse;font-size:9px;margin-top:6px;border:1px solid #000">';
+    html+='<thead><tr style="background:#f0f0f0;border:1px solid #000;color:#000;font-weight:900;font-size:11px">'+headerCells+'</tr></thead>';
+    html+='<tbody style="border:1px solid #000">'+rows+'</tbody>';
+    // صف المعدل العام: المعدل في الخلية المدمجة، المجموع تحت خانة المجموع فقط، نفس الحجم، خط رقيق
+    html+='<tfoot><tr style="background:#fafafa;border:1px solid #000"><td colspan="'+mergeColsCount+'" style="text-align:center;padding:8px 6px;border:1px solid #000"><span style="font-size:15px;color:#000">المعدل العام: </span><span style="font-size:15px;color:#000">'+fmt(generalAvg)+'</span></td><td style="text-align:center;padding:6px;border:1px solid #000;font-size:15px;color:#000">'+fmt(totalGeneral)+'</td><td style="border:1px solid #000"></td></tr></tfoot>';
+    html+='</table>';
+    // التاريخ التلقائي بخط رقيق
+    const _today=new Date();
+    const _dateStr=_today.getDate()+'/'+(_today.getMonth()+1)+'/'+_today.getFullYear();
+    // توقيع المدير + التاريخ + مربعات القرار (C3 فقط)
+    if(exportType==='C3'){
+        // C3: مربعات ناجح/راسب/مطرود على اليسار، توقيع في الوسط، تاريخ على اليمين - حجم أكبر
+        html+='<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-top:14px;font-size:13px;font-weight:700;color:#000">';
+        // مربعات القرار (عن يسار العبارات)
+        html+='<div style="display:flex;flex-direction:column;gap:8px;font-size:13px;font-weight:700">';
+        html+='<div dir="ltr" style="display:flex;align-items:center;gap:7px"><span style="display:inline-block;width:14px;height:14px;border:1.5px solid #000;border-radius:2px;flex-shrink:0"></span><span>ناجح</span></div>';
+        html+='<div dir="ltr" style="display:flex;align-items:center;gap:7px"><span style="display:inline-block;width:14px;height:14px;border:1.5px solid #000;border-radius:2px;flex-shrink:0"></span><span>راسب</span></div>';
+        html+='<div dir="ltr" style="display:flex;align-items:center;gap:7px"><span style="display:inline-block;width:14px;height:14px;border:1.5px solid #000;border-radius:2px;flex-shrink:0"></span><span>مطرود</span></div>';
+        html+='</div>';
+        // توقيع المدير
+        html+='<div style="text-align:center"><div>توقيع المدير</div><div style="font-size:11px;font-weight:400;direction:ltr">Signature du Directeur</div><div style="margin-top:30px">_____________</div></div>';
+        // التاريخ تلقائي
+        html+='<div style="text-align:center"><div>التاريخ</div><div style="font-size:11px;font-weight:400;direction:ltr">Date</div><div style="margin-top:18px;font-size:13px;direction:ltr">'+_dateStr+'</div></div>';
+        html+='</div>';
+    }else{
+        // C1/C2: توقيع وتاريخ فقط - حجم أكبر
+        html+='<div style="display:flex;justify-content:space-between;margin-top:18px;font-size:13px;font-weight:700;color:#000">';
+        html+='<div style="text-align:center"><div>توقيع المدير</div><div style="font-size:11px;font-weight:400;direction:ltr">Signature du Directeur</div><div style="margin-top:30px">_____________</div></div>';
+        html+='<div style="text-align:center"><div>التاريخ</div><div style="font-size:11px;font-weight:400;direction:ltr">Date</div><div style="margin-top:18px;font-size:13px;direction:ltr">'+_dateStr+'</div></div>';
+        html+='</div>';
+    }
+    html+='</div>';
+    return html;
+}
+
+// التوليد الفعلي للـ PDF
+// إصلاح: إنشاء حاوية جديدة لكل تلميذ لتفادي مشكلة html2canvas التي كانت تُظهر كشف التلميذ الأول فقط
+async function generatePDF(){
+    const btn=Array.from(document.querySelectorAll('#exportOverlay button')).find(b=>b.textContent.includes('توليد'));
+    if(btn){btn.disabled=true;btn.textContent='جاري التوليد...';}
+    try{
+        // مزامنة أي تعديلات معلقة في الجدول إلى الذاكرة قبل التصدير
+        syncCellsToCache();
+        const exportType=document.querySelector('input[name="exportType"]:checked').value;
+        const pupilList=getExportPupilList();
+        if(pupilList.length===0){showSnack('لا توجد بيانات للتصدير',true);return;}
+        const coeffs=getExportCoeffs();
+        const headerData={
+            logo:exportLogoData,
+            r1:document.getElementById('hdrRight1').value,
+            r2:document.getElementById('hdrRight2').value,
+            r3:document.getElementById('hdrRight3').value,
+            r4:document.getElementById('hdrRight4').value,
+            r5:document.getElementById('hdrRight5').value,
+            l1:document.getElementById('hdrLeft1').value,
+            l2:document.getElementById('hdrLeft2').value,
+            l3:document.getElementById('hdrLeft3').value,
+            l4:document.getElementById('hdrLeft4').value,
+            l5:document.getElementById('hdrLeft5').value
+        };
+        const schoolYear=document.getElementById('exportYear').value||'2024/2025';
+        const className=document.getElementById('exportClassName')?document.getElementById('exportClassName').value.trim():'';
+        const {jsPDF}=window.jspdf;
+        const pdf=new jsPDF({orientation:exportType==='C3'?'landscape':'portrait',unit:'mm',format:'a4'});
+        const isC3=exportType==='C3';
+        const imgW=isC3?277:190;
+        const pageH=isC3?190:130;
+        for(let i=0;i<pupilList.length;i++){
+            const pupilRow=pupilList[i];
+            const pupilRank=i+1;
+            const reportHTML=buildPupilReportHTML(pupilRow,pupilRank,exportType,coeffs,headerData,schoolYear,className);
+            // إنشاء حاوية جديدة لكل تلميذ لضمان التقاط html2canvas للمحتوى الصحيح
+            const tempContainer=document.createElement('div');
+            tempContainer.style.position='fixed';
+            tempContainer.style.left='-9999px';
+            tempContainer.style.top='0';
+            tempContainer.style.background='#fff';
+            tempContainer.style.width=(isC3?'277mm':'190mm');
+            tempContainer.innerHTML=reportHTML;
+            document.body.appendChild(tempContainer);
+            // انتظر العرض الكامل للمحتوى (زمن أطول لضمان عرض كل العناصر)
+            await new Promise(r=>setTimeout(r,80));
+            const canvas=await html2canvas(tempContainer,{scale:2,useCORS:true,backgroundColor:'#fff',logging:false});
+            const imgData=canvas.toDataURL('image/jpeg',0.92);
+            const imgH=canvas.height*imgW/canvas.width;
+            // إزالة الحاوية المؤقتة بعد التقاط الصورة
+            document.body.removeChild(tempContainer);
+            if(isC3){
+                // C3: كل تلميذ في صفحة أفقية كاملة (A4 landscape)
+                if(i>0)pdf.addPage('a4','landscape');
+                pdf.addImage(imgData,'JPEG',10,10,imgW,Math.min(imgH,190));
+            }else{
+                // C1/C2: نتيجتان في صفحة واحدة (portrait A4)
+                if(i%2===0){
+                    // كشف أول في الصفحة (يُنشئ صفحة جديدة ما عدا الأول)
+                    if(i>0)pdf.addPage('a4','portrait');
+                    pdf.addImage(imgData,'JPEG',10,10,imgW,Math.min(imgH,pageH));
+                }else{
+                    // كشف ثاني في نفس الصفحة (أسفل الأول)
+                    pdf.addImage(imgData,'JPEG',10,150,imgW,Math.min(imgH,pageH));
+                }
+            }
+        }
+        const fileName='kashf_'+exportType+'_fasl'+activeTable+'.pdf';
+        pdf.save(fileName);
+        closeOverlay('exportOverlay');
+        showSnack('تم توليد ملف PDF بنجاح ('+pupilList.length+' تلميذ)');
+    }catch(e){
+        console.error('خطأ في توليد PDF:',e);
+        showSnack('فشل في توليد PDF: '+e.message,true);
+    }
+    if(btn){btn.disabled=false;btn.innerHTML='<i class="fas fa-file-pdf"></i>&nbsp; توليد PDF';}
+}
+
+/* ===== نوافذ ===== */
+function openOverlay(id){document.getElementById(id).classList.add('visible');}
+function closeOverlay(id){document.getElementById(id).classList.remove('visible');}
+document.querySelectorAll('.overlay').forEach(ov=>{ov.addEventListener('click',e=>{if(e.target===ov)ov.classList.remove('visible');});});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.overlay.visible').forEach(ov=>ov.classList.remove('visible'));});
+
+/* ===== إشعارات ===== */
+let snackTimer;
+function showSnack(msg,isErr=false){const el=document.getElementById('snack');const icon=document.getElementById('snackIcon');document.getElementById('snackText').textContent=msg;el.classList.toggle('err',isErr);icon.className=isErr?'fas fa-exclamation-triangle':'fas fa-check-circle';icon.style.color=isErr?'var(--danger)':'var(--accent)';el.classList.add('up');clearTimeout(snackTimer);snackTimer=setTimeout(()=>el.classList.remove('up'),2800);}
+
+function updateStatsLocal(){
+    document.getElementById('statFilled').textContent=currentUser&&currentUser.type==='worker'?workerTotalFilled:currentTableFilled;
+    document.getElementById('statTotal').textContent=currentUser&&currentUser.type==='worker'?workerTotalFilled:totalFilled;
+}
+
+/* ===== لوحة إدارة العمال ===== */
+function openSuperPanel(){switchSuperTab('list',document.querySelector('.super-tab'));openOverlay('superOverlay');loadAndRenderWorkers();}
+function closeSuperPanel(){closeOverlay('superOverlay');}
+
+function switchSuperTab(tab,btn){
+    document.querySelectorAll('.super-tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.super-tab-content').forEach(t=>t.classList.remove('active'));
+    btn.classList.add('active');
+    if(tab==='list'){document.getElementById('tabList').classList.add('active');document.getElementById('tabAdd').classList.remove('active');loadAndRenderWorkers();}
+    else{document.getElementById('tabAdd').classList.add('active');document.getElementById('tabList').classList.remove('active');renderAddWorkerForm();}
+}
+
+async function loadAndRenderWorkers(){try{const s=await db.ref(fbWorkersRootPath()).once('value');workersCache=s.val()||{};renderWorkersList();}catch(e){renderWorkersList();}}
+
+function renderWorkersList(){
+    const el=document.getElementById('tabList');el.innerHTML='';
+    const codes=Object.keys(workersCache);
+    if(!codes.length){el.innerHTML='<div class="no-workers"><i class="fas fa-user-plus"></i>لا يوجد عمال مسجلين بعد<br>انتقل لتبويب "إضافة عامل جديد"</div>';return;}
+    codes.forEach(code=>{const w=workersCache[code];const tables=Object.keys(w.tables||{});const card=document.createElement('div');card.className='worker-card';
+    let detailsHtml='';tables.sort((a,b)=>Number(a)-Number(b)).forEach(tn=>{
+        const tdata=w.tables[tn]||{};
+        const subs=tdata.subjects||(tdata.columns||[]).map(ck=>{const m=ck.match(/^([A-Za-z]+)/);return m?m[1]:null;}).filter((v,i,a)=>v&&a.indexOf(v)===i&&SUBJECTS.includes(v));
+        detailsHtml+='<div class="perm-row"><span class="perm-tbl">الفصل '+tn+'</span><div class="perm-cols">'+subs.map(s=>'<span class="perm-tag">'+s+'</span>').join('')+'</div></div>';
+    });
+    card.innerHTML='<div class="worker-card-head"><div class="worker-code-area"><span class="code-badge">'+code+'</span><span class="worker-tables-count">'+tables.length+' فصل</span></div><div class="worker-card-actions"><button class="wk-btn toggle" data-code="'+code+'" title="تفاصيل"><i class="fas fa-chevron-down"></i></button><button class="wk-btn edit" data-code="'+code+'" title="تعديل"><i class="fas fa-pen"></i></button><button class="wk-btn del" data-code="'+code+'" title="حذف"><i class="fas fa-trash"></i></button></div></div><div class="worker-details" id="wd_'+code+'">'+detailsHtml+'</div>';
+    el.appendChild(card);});
+    // أحداث
+    el.querySelectorAll('.wk-btn.toggle').forEach(btn=>{btn.addEventListener('click',e=>{e.stopPropagation();const code=btn.getAttribute('data-code');const det=document.getElementById('wd_'+code);det.classList.toggle('visible');btn.classList.toggle('open');});});
+    el.querySelectorAll('.wk-btn.edit').forEach(btn=>{btn.addEventListener('click',e=>{e.stopPropagation();openEditWorker(btn.getAttribute('data-code'));});});
+    el.querySelectorAll('.wk-btn.del').forEach(btn=>{btn.addEventListener('click',e=>{e.stopPropagation();handleDeleteWorker(btn);});});
+}
+
+function handleDeleteWorker(btn){
+    const code=btn.getAttribute('data-code');
+    if(deleteConfirming===code){clearTimeout(deleteTimer);deleteConfirming=null;deleteWorkerFromFirebase(code);return;}
+    if(deleteTimer)clearTimeout(deleteTimer);
+    deleteConfirming=code;btn.classList.add('confirming');btn.innerHTML='<i class="fas fa-check"></i>';
+    deleteTimer=setTimeout(()=>{deleteConfirming=null;btn.classList.remove('confirming');btn.innerHTML='<i class="fas fa-trash"></i>';},3000);
+}
+
+async function deleteWorkerFromFirebase(code){
+    try{
+        // احفظ صلاحيات العامل قبل حذفه لمسح بيانات فصوله
+        const w=workersCache[code];
+        const tables=(w&&w.tables)?w.tables:{};
+        const tableNumbers=Object.keys(tables).map(Number);
+
+        // امسح بيانات العامل من كل فصل (فصوله): الأعمدة التي كان يملك صلاحية تعديلها + خانات MI المرتبطة بها
+        for(const tn of tableNumbers){
+            const cols=(tables[tn]&&tables[tn].columns)?tables[tn].columns:[];
+            if(!cols.length)continue;
+            // حدّد خانات MI المرتبطة بمواد الأعمدة المحذوفة
+            const miToClear=MI_COLS.filter(mc=>{
+                const sub=mc.replace('_MI','');
+                return cols.includes(sub+'_D1')||cols.includes(sub+'_D2')||cols.includes(sub+'_D3')||cols.includes(sub+'_C1')||cols.includes(sub+'_C2')||cols.includes(sub+'_C3');
+            });
+            const upd={};
+            for(let r=1;r<=ROWS_COUNT;r++){
+                cols.forEach(c=>{upd[r+'/'+c]='';});
+                miToClear.forEach(mc=>{upd[r+'/'+mc]='';});
+            }
+            if(isConnected){
+                try{await db.ref(fbTablesPath(tn)).update(upd);}catch(e){console.warn('فشل مسح بيانات الفصل '+tn,e);}
+            }
+            // حدّث الذاكرة المحلية وcache
+            if(cache[tn]){
+                for(let r=1;r<=ROWS_COUNT;r++){
+                    if(cache[tn][r]){
+                        cols.forEach(c=>{cache[tn][r][c]='';});
+                        miToClear.forEach(mc=>{cache[tn][r][mc]='';});
+                    }
+                }
+                lsSaveData(tn,cache[tn]);
+                if(!isConnected)lsAddPending(tn);
+            }
+        }
+
+        // احذف سجل العامل + فهرس العمال
+        await db.ref(fbWorkerPath(code)).remove();
+        await db.ref('admin/worker_index/'+code).remove().catch(()=>{});
+        delete workersCache[code];
+
+        // أعد الرسم
+        renderWorkersList();
+        if(tableNumbers.includes(activeTable)){
+            const data=cache[activeTable]||emptyData();
+            currentTableFilled=countFilledForUser(data,activeTable);
+            renderTableWithData(data);
+            updateStatsLocal();
+            refreshButtonStates();
+        }
+        updateMetaInFirebase();
+        showSnack('تم حذف العامل '+code+' وجميع بيانات فصوله');
+    }
+    catch(e){showSnack('فشل في الحذف',true);}
+    deleteConfirming=null;
+}
+
+function renderAddWorkerForm(){
+    newWorkerSel={};
+    const el=document.getElementById('tabAdd');
+    let html='<div class="form-group"><label class="form-label">كود العامل (أحرف وأرقام)</label><input type="text" class="form-input" id="newCode" placeholder="مثال: W1234" autocomplete="off" spellcheck="false"><div class="form-error" id="codeErr"></div></div>';
+    html+='<div class="form-group"><label class="form-label">اختر الفصول ثم حدد الأعمدة لكل فصل</label><div class="tbl-select-grid" id="tblSelGrid">';
+    for(let n=1;n<=TABLES_COUNT;n++)html+='<button class="tbl-sel-btn" data-t="'+n+'">'+n+'</button>';
+    html+='</div></div><div id="colSelArea"></div>';
+    html+='<button class="add-wkr-btn" id="addWkrBtn" onclick="addNewWorker()">إضافة العامل</button>';
+    el.innerHTML=html;
+    // أحداث أزرار الفصول
+    document.querySelectorAll('.tbl-sel-btn').forEach(btn=>{btn.addEventListener('click',()=>{const t=parseInt(btn.getAttribute('data-t'));btn.classList.toggle('on');if(btn.classList.contains('on')){newWorkerSel[t]=[];renderColSelectors();}else{delete newWorkerSel[t];renderColSelectors();}});});
+}
+
+function renderColSelectors(){
+    const area=document.getElementById('colSelArea');if(!area)return;area.innerHTML='';
+    const sorted=Object.keys(newWorkerSel).map(Number).sort((a,b)=>a-b);
+    sorted.forEach(tn=>{const box=document.createElement('div');box.className='col-select-box';
+    let colsHtml='<div class="col-select-title">مواد الفصل '+tn+' (عند اختيار مادة تُمنح جميع خاناتها: D1, D2, D3, النتيجة, C1, C2, C3)</div><div class="col-sel-grid">';
+    // اعرض المواد فقط (وليس الخانات الفردية)
+    SUBJECTS.forEach(sub=>{const isOn=newWorkerSel[tn].includes(sub);colsHtml+='<button class="col-sel-btn'+(isOn?' on':'')+'" data-t="'+tn+'" data-sub="'+sub+'">'+sub+'</button>';});
+    colsHtml+='</div>';box.innerHTML=colsHtml;area.appendChild(box);});
+    document.querySelectorAll('.col-sel-btn').forEach(btn=>{btn.addEventListener('click',()=>{
+        const t=parseInt(btn.getAttribute('data-t'));
+        const sub=btn.getAttribute('data-sub');
+        btn.classList.toggle('on');
+        if(!newWorkerSel[t])newWorkerSel[t]=[];
+        if(btn.classList.contains('on')){
+            if(!newWorkerSel[t].includes(sub))newWorkerSel[t].push(sub);
+        }else{
+            newWorkerSel[t]=newWorkerSel[t].filter(x=>x!==sub);
+            if(newWorkerSel[t].length===0)delete newWorkerSel[t];
+        }
+    });});
+}
+
+// تحويل اختيار المواد إلى أعمدة فعلية عند الحفظ
+function subjectsToColumns(sel){
+    const result={};
+    for(const tn in sel){
+        const subs=sel[tn];
+        if(!subs||!subs.length)continue;
+        const cols=[];
+        subs.forEach(sub=>{subjectDefaultCols(sub).forEach(c=>{if(!cols.includes(c))cols.push(c);});});
+        result[tn]={columns:cols,subjects:[...subs]};
+    }
+    return result;
+}
+
+async function addNewWorker(){
+    const codeInp=document.getElementById('newCode');const errEl=document.getElementById('codeErr');
+    const code=codeInp.value.trim();errEl.classList.remove('show');errEl.textContent='';
+    if(!code){errEl.textContent='أدخل كود العامل';errEl.classList.add('show');return;}
+    if(code===SUPER_ADMIN_CODE||code===currentSupId){errEl.textContent='لا يمكن استخدام كود المشرف';errEl.classList.add('show');return;}
+    if(!/^[a-zA-Z0-9\u0600-\u06FF]+$/.test(code)){errEl.textContent='الكود يجب أن يحتوي على أحرف وأرقام فقط';errEl.classList.add('show');return;}
+    const tables=Object.keys(newWorkerSel);
+    if(!tables.length){showSnack('اختر فصلاً واحداً على الأقل',true);return;}
+    let hasEmpty=false;tables.forEach(t=>{if(!newWorkerSel[t]||!newWorkerSel[t].length)hasEmpty=true;});
+    if(hasEmpty){showSnack('حدد مادة واحدة على الأقل لكل فصل مختار',true);return;}
+    const btn=document.getElementById('addWkrBtn');btn.disabled=true;btn.textContent='جاري الإضافة...';
+    const permData=subjectsToColumns(newWorkerSel);
+    try{
+        // التحقق الشامل: الكود يجب أن يكون فريداً عبر جميع المشرفين والعمال
+        // 1) استخدم الفهرس العالمي للعمال (admin/worker_index) للتحقق
+        const idxSnap=await db.ref('admin/worker_index/'+code).once('value');
+        if(idxSnap.val()){
+            const ownerSup=idxSnap.val();
+            if(ownerSup===currentSupId){
+                errEl.textContent='هذا الكود مستخدم مسبقاً عندك';
+            }else{
+                errEl.textContent='هذا الكود مستخدم من طرف عامل آخر تابع لمشرف آخر';
+            }
+            errEl.classList.add('show');btn.disabled=false;btn.textContent='إضافة العامل';return;
+        }
+        // 2) تأكد أن الكود لا يستخدم ككود مشرف
+        const supCheck=await db.ref('admin/supervisors/'+code).once('value');
+        if(supCheck.val()){errEl.textContent='هذا الكود مستخدم ككود مشرف';errEl.classList.add('show');btn.disabled=false;btn.textContent='إضافة العامل';return;}
+        await db.ref(fbWorkerPath(code)).set({tables:permData});
+        // أضف العامل لفهرس العمال (للتعرف على مشرفه عند الدخول)
+        await db.ref('admin/worker_index/'+code).set(currentSupId);
+        workersCache[code]={tables:permData};renderWorkersList();switchSuperTab('list',document.querySelectorAll('.super-tab')[0]);
+        showSnack('تم إضافة العامل '+code);
+    }catch(e){showSnack('فشل في الإضافة',true);}
+    btn.disabled=false;btn.textContent='إضافة العامل';
+}
+
+/* ===== تعديل عامل ===== */
+let editWorkerSel={}; // {tn: [subjects]}
+let editWorkerCode=null;
+
+function openEditWorker(code){
+    const w=workersCache[code];if(!w)return;
+    editWorkerCode=code;
+    // استخرج المواد من الأعمدة الموجودة
+    editWorkerSel={};
+    const tables=w.tables||{};
+    for(const tn in tables){
+        const cols=(tables[tn]&&tables[tn].columns)||[];
+        const subs=[];
+        cols.forEach(ck=>{const m=ck.match(/^([A-Za-z]+)(?:_D[123]|_C[123]|_MI)?$/);if(m){const sub=m[1];if(SUBJECTS.includes(sub)&&!subs.includes(sub))subs.push(sub);}});
+        if(subs.length)editWorkerSel[tn]=subs;
+    }
+    // املأ النموذج في نافذة التعديل
+    const el=document.getElementById('editWorkerBody');
+    let html='<div class="edit-worker-info">تعديل صلاحيات العامل: <strong>'+code+'</strong></div>';
+    html+='<div class="form-group"><label class="form-label">حدد الفصول والمواد (إضافة/إزالة)</label><div class="tbl-select-grid" id="editTblSelGrid">';
+    for(let n=1;n<=TABLES_COUNT;n++)html+='<button class="tbl-sel-btn'+(editWorkerSel[n]?' on':'')+'" data-t="'+n+'">'+n+'</button>';
+    html+='</div></div><div id="editColSelArea"></div>';
+    html+='<button class="add-wkr-btn" id="saveEditBtn" onclick="saveEditWorker()">حفظ التعديلات</button>';
+    el.innerHTML=html;
+    // أحداث أزرار الفصول
+    el.querySelectorAll('#editTblSelGrid .tbl-sel-btn').forEach(btn=>{btn.addEventListener('click',()=>{const t=parseInt(btn.getAttribute('data-t'));btn.classList.toggle('on');if(btn.classList.contains('on')){editWorkerSel[t]=[];renderEditColSelectors();}else{delete editWorkerSel[t];renderEditColSelectors();}});});
+    renderEditColSelectors();
+    openOverlay('editWorkerOverlay');
+}
+
+function renderEditColSelectors(){
+    const area=document.getElementById('editColSelArea');if(!area)return;area.innerHTML='';
+    const sorted=Object.keys(editWorkerSel).map(Number).sort((a,b)=>a-b);
+    sorted.forEach(tn=>{const box=document.createElement('div');box.className='col-select-box';
+    let colsHtml='<div class="col-select-title">مواد الفصل '+tn+'</div><div class="col-sel-grid">';
+    SUBJECTS.forEach(sub=>{const isOn=editWorkerSel[tn].includes(sub);colsHtml+='<button class="col-sel-btn edit-col-sel-btn'+(isOn?' on':'')+'" data-t="'+tn+'" data-sub="'+sub+'">'+sub+'</button>';});
+    colsHtml+='</div>';box.innerHTML=colsHtml;area.appendChild(box);});
+    area.querySelectorAll('.edit-col-sel-btn').forEach(btn=>{btn.addEventListener('click',()=>{
+        const t=parseInt(btn.getAttribute('data-t'));
+        const sub=btn.getAttribute('data-sub');
+        btn.classList.toggle('on');
+        if(!editWorkerSel[t])editWorkerSel[t]=[];
+        if(btn.classList.contains('on')){if(!editWorkerSel[t].includes(sub))editWorkerSel[t].push(sub);}
+        else{editWorkerSel[t]=editWorkerSel[t].filter(x=>x!==sub);if(editWorkerSel[t].length===0){delete editWorkerSel[t];/* أبقِ الفصل مختاراً حتى لو لم توجد مواد - لكن أزل من القائمة */}}
+    });});
+}
+
+async function saveEditWorker(){
+    if(!editWorkerCode){showSnack('لا يوجد عامل محدد',true);return;}
+    const tables=Object.keys(editWorkerSel);
+    if(!tables.length){showSnack('اختر فصلاً واحداً على الأقل',true);return;}
+    const btn=document.getElementById('saveEditBtn');btn.disabled=true;btn.textContent='جاري الحفظ...';
+    const oldPerm=workersCache[editWorkerCode]&&workersCache[editWorkerCode].tables?workersCache[editWorkerCode].tables:{};
+    const newPerm=subjectsToColumns(editWorkerSel);
+    try{
+        await db.ref(fbWorkerPath(editWorkerCode)+'/tables').set(newPerm);
+        // امسح بيانات الأعمدة التي تمت إزالتها (فصول/مواد حُذفت من صلاحيات العامل)
+        for(const tn in oldPerm){
+            const oldCols=(oldPerm[tn]&&oldPerm[tn].columns)||[];
+            const newCols=(newPerm[tn]&&newPerm[tn].columns)||[];
+            const removedCols=oldCols.filter(c=>!newCols.includes(c));
+            if(removedCols.length){
+                // امسح خانات MI المرتبطة بالمواد المحذوفة
+                const miToClear=MI_COLS.filter(mc=>{
+                    const sub=mc.replace('_MI','');
+                    return removedCols.some(rc=>rc.startsWith(sub+'_'));
+                });
+                const upd={};
+                for(let r=1;r<=ROWS_COUNT;r++){removedCols.forEach(c=>{upd[r+'/'+c]='';});miToClear.forEach(mc=>{upd[r+'/'+mc]='';});}
+                if(isConnected){try{await db.ref(fbTablesPath(tn)).update(upd);}catch(e){}}
+                if(cache[tn]){for(let r=1;r<=ROWS_COUNT;r++){if(cache[tn][r]){removedCols.forEach(c=>{cache[tn][r][c]='';});miToClear.forEach(mc=>{cache[tn][r][mc]='';});}}lsSaveData(tn,cache[tn]);}
+            }
+        }
+        workersCache[editWorkerCode]={tables:newPerm};
+        renderWorkersList();
+        closeOverlay('editWorkerOverlay');
+        // أعد رسم الفصل النشط إن كان متأثراً
+        if(cache[activeTable]){const data=cache[activeTable];currentTableFilled=countFilledForUser(data,activeTable);renderTableWithData(data);updateStatsLocal();refreshButtonStates();}
+        updateMetaInFirebase();
+        showSnack('تم حفظ تعديلات العامل '+editWorkerCode);
+    }catch(e){showSnack('فشل في الحفظ',true);}
+    btn.disabled=false;btn.textContent='حفظ التعديلات';
+    editWorkerCode=null;
+}
+
+/* ===== إدارة المشرفين (للمشرف الرئيسي فقط) =====
+   كل مشرف يمثل مؤسسة مستقلة ببياناتها: بياناته مخزنة تحت supervisors/<code>/
+   وتشمل: tables (بيانات الفصول)، workers (بيانات العمال)، meta (الإحصائيات)
+   عند حذف مشرف، تُحذف جميع هذه البيانات نهائياً من قاعدة البيانات */
+
+// مرجع للمشرف المطلوب حذفه (بانتظار التأكيد)
+let pendingDeleteSup=null;
+
+function openSupervisorsPanel(){
+    switchSupervisorsTab('list',document.querySelector('#supervisorsOverlay .super-tab'));
+    openOverlay('supervisorsOverlay');
+    loadAndRenderSupervisors();
+}
+
+function switchSupervisorsTab(tab,btn){
+    const overlay=document.getElementById('supervisorsOverlay');
+    if(!overlay)return;
+    overlay.querySelectorAll('.super-tab').forEach(t=>t.classList.remove('active'));
+    overlay.querySelectorAll('.super-tab-content').forEach(t=>t.classList.remove('active'));
+    if(btn)btn.classList.add('active');
+    if(tab==='list'){document.getElementById('supTabList').classList.add('active');document.getElementById('supTabAdd').classList.remove('active');loadAndRenderSupervisors();}
+    else{document.getElementById('supTabAdd').classList.add('active');document.getElementById('supTabList').classList.remove('active');renderAddSupervisorForm();}
+}
+
+async function loadAndRenderSupervisors(){
+    try{
+        const s=await db.ref('admin/supervisors').once('value');
+        supervisorsCache=s.val()||{};
+        renderSupervisorsList();
+    }catch(e){renderSupervisorsList();}
+}
+
+function renderSupervisorsList(){
+    const el=document.getElementById('supTabList');if(!el)return;el.innerHTML='';
+    const codes=Object.keys(supervisorsCache);
+    if(!codes.length){
+        el.innerHTML='<div class="no-workers"><i class="fas fa-user-plus"></i>لا يوجد مشرفون مسجلون بعد<br>انتقل لتبويب "إضافة مشرف جديد"</div>';
+        return;
+    }
+    codes.forEach(code=>{
+        const info=supervisorsCache[code];
+        const name=info.name||code;
+        const created=info.createdAt?new Date(info.createdAt).toLocaleDateString('ar'):'';
+        const card=document.createElement('div');card.className='worker-card';
+        card.innerHTML='<div class="worker-card-head"><div class="worker-code-area"><span class="code-badge">'+code+'</span><span class="worker-tables-count">'+name+'</span></div><div class="worker-card-actions"><button class="wk-btn del" data-code="'+code+'" title="حذف"><i class="fas fa-trash"></i></button></div></div><div class="worker-details" id="supd_'+code+'"><div class="perm-row"><span class="perm-tbl">الاسم</span><div class="perm-cols"><span class="perm-tag">'+name+'</span></div></div><div class="perm-row"><span class="perm-tbl">تاريخ الإنشاء</span><div class="perm-cols"><span class="perm-tag">'+created+'</span></div></div></div>';
+        el.appendChild(card);
+    });
+    el.querySelectorAll('.wk-btn.del').forEach(btn=>{
+        btn.addEventListener('click',e=>{
+            e.stopPropagation();
+            handleDeleteSupervisor(btn);
+        });
+    });
+}
+
+// عند الضغط على زر الحذف، اعرض نافذة تأكيد مع تفاصيل ما سيُحذف
+async function handleDeleteSupervisor(btn){
+    const code=btn.getAttribute('data-code');
+    // اجمع معلومات عن بيانات المشرف قبل التأكيد
+    let workerCount=0;
+    let tableCount=0;
+    try{
+        const wSnap=await db.ref('supervisors/'+code+'/workers').once('value');
+        const workers=wSnap.val()||{};
+        workerCount=Object.keys(workers).length;
+        const tSnap=await db.ref('supervisors/'+code+'/tables').once('value');
+        const tables=tSnap.val()||{};
+        tableCount=Object.keys(tables).length;
+    }catch(e){}
+
+    const supInfo=supervisorsCache[code];
+    const supName=(supInfo&&supInfo.name)?supInfo.name:code;
+
+    // اعرض نافذة التأكيد مع تفاصيل ما سيُحذف
+    let desc='سيتم حذف المشرف <strong>'+supName+'</strong> (الكود: '+code+') نهائياً مع جميع بياناته:';
+    desc+='<br>• بيانات <strong>'+tableCount+'</strong> فصل (جميع الدرجات)';
+    desc+='<br>• <strong>'+workerCount+'</strong> عامل (صلاحياتهم وبياناتهم)';
+    desc+='<br>• الإحصائيات والبيانات الوصفية';
+    desc+='<br>• فهرس العمال في القائمة العامة';
+    desc+='<br><br><strong style="color:var(--danger)">تحذير: لا يمكن التراجع عن هذا الإجراء. جميع البيانات ستُحذف نهائياً.</strong>';
+
+    document.getElementById('deleteSupDesc').innerHTML=desc;
+    pendingDeleteSup=code;
+    openOverlay('deleteSupOverlay');
+}
+
+// تنفيذ الحذف بعد التأكيد — يحذف جميع البيانات المرتبطة بالمشرف نهائياً
+async function confirmDeleteSupervisor(){
+    const code=pendingDeleteSup;
+    if(!code){showSnack('لا يوجد مشرف محدد',true);return;}
+    const btn=document.getElementById('deleteSupConfirmBtn');
+    if(btn){btn.disabled=true;btn.textContent='جاري الحذف...';}
+
+    try{
+        // 1) احصل على قائمة العمال قبل الحذف لمسح فهرسهم
+        const wSnap=await db.ref('supervisors/'+code+'/workers').once('value');
+        const workers=wSnap.val()||{};
+        const workerCodes=Object.keys(workers);
+        const workerCount=workerCodes.length;
+
+        // احصل على عدد الفصول قبل الحذف (للعرض في رسالة التأكيد)
+        const tSnap=await db.ref('supervisors/'+code+'/tables').once('value');
+        const tables=tSnap.val()||{};
+        const tableCount=Object.keys(tables).length;
+
+        // 2) احذف إدخالات العمال من الفهرس العام (admin/worker_index)
+        if(workerCodes.length){
+            const idxUpd={};
+            workerCodes.forEach(wc=>{idxUpd[wc]=null;});
+            await db.ref('admin/worker_index').update(idxUpd);
+        }
+
+        // 3) احذف جميع بيانات الفصول (supervisors/<code>/tables/*)
+        await db.ref('supervisors/'+code+'/tables').remove();
+
+        // 4) احذف جميع بيانات العمال (supervisors/<code>/workers/*)
+        await db.ref('supervisors/'+code+'/workers').remove();
+
+        // 5) احذف البيانات الوصفية (supervisors/<code>/meta/*)
+        await db.ref('supervisors/'+code+'/meta').remove();
+
+        // 6) احذف العقدة الرئيسية للمشرف بالكامل (ضمان عدم بقاء أي بيانات)
+        await db.ref('supervisors/'+code).remove();
+
+        // 7) احذف تسجيل المشرف من قائمة المشرفين
+        await db.ref('admin/supervisors/'+code).remove();
+
+        // 8) حدّث الذاكرة المحلية وأعد الرسم
+        delete supervisorsCache[code];
+        renderSupervisorsList();
+        closeOverlay('deleteSupOverlay');
+        showSnack('تم حذف المشرف '+code+' وجميع بياناته ('+tableCount+' فصل، '+workerCount+' عامل) نهائياً');
+    }catch(e){
+        console.error('فشل حذف المشرف:',e);
+        showSnack('فشل في حذف المشرف: '+e.message,true);
+        closeOverlay('deleteSupOverlay');
+    }
+    if(btn){btn.disabled=false;btn.textContent='نعم، احذف الكل';}
+    pendingDeleteSup=null;
+}
+
+function renderAddSupervisorForm(){
+    const el=document.getElementById('supTabAdd');if(!el)return;
+    el.innerHTML='<div class="form-group"><label class="form-label">كود المشرف (أحرف وأرقام)</label><input type="text" class="form-input" id="newSupCode" placeholder="مثال: SUP001" autocomplete="off" spellcheck="false"><div class="form-error" id="supCodeErr"></div></div><div class="form-group"><label class="form-label">اسم المشرف (اختياري)</label><input type="text" class="form-input" id="newSupName" placeholder="مثال: الأستاذ محمد" autocomplete="off" spellcheck="false" style="letter-spacing:0;font-size:14px"></div><button class="add-wkr-btn" id="addSupBtn" onclick="addNewSupervisor()">إضافة المشرف</button>';
+}
+
+async function addNewSupervisor(){
+    const codeInp=document.getElementById('newSupCode');const errEl=document.getElementById('supCodeErr');
+    const nameInp=document.getElementById('newSupName');
+    const code=codeInp.value.trim();const name=nameInp.value.trim();
+    errEl.classList.remove('show');errEl.textContent='';
+    if(!code){errEl.textContent='أدخل كود المشرف';errEl.classList.add('show');return;}
+    if(code===SUPER_ADMIN_CODE){errEl.textContent='لا يمكن استخدام كود المشرف الرئيسي';errEl.classList.add('show');return;}
+    if(!/^[a-zA-Z0-9\u0600-\u06FF]+$/.test(code)){errEl.textContent='الكود يجب أن يحتوي على أحرف وأرقام فقط';errEl.classList.add('show');return;}
+    const btn=document.getElementById('addSupBtn');btn.disabled=true;btn.textContent='جاري الإضافة...';
+    try{
+        const snap=await db.ref('admin/supervisors/'+code).once('value');
+        if(snap.val()){errEl.textContent='هذا الكود مستخدم مسبقاً';errEl.classList.add('show');btn.disabled=false;btn.textContent='إضافة المشرف';return;}
+        // تأكد أن الكود لا يستخدم ككود عامل
+        const wIdxCheck=await db.ref('admin/worker_index/'+code).once('value');
+        if(wIdxCheck.val()){errEl.textContent='هذا الكود مستخدم ككود عامل';errEl.classList.add('show');btn.disabled=false;btn.textContent='إضافة المشرف';return;}
+        await db.ref('admin/supervisors/'+code).set({name:name||code,createdAt:Date.now()});
+        await db.ref('supervisors/'+code+'/meta/total').set(0);
+        supervisorsCache[code]={name:name||code,createdAt:Date.now()};
+        renderSupervisorsList();
+        switchSupervisorsTab('list',document.querySelector('#supervisorsOverlay .super-tab'));
+        showSnack('تم إضافة المشرف '+(name||code)+' — كود الدخول: '+code);
+    }catch(e){showSnack('فشل في الإضافة',true);}
+    btn.disabled=false;btn.textContent='إضافة المشرف';
+}
+
+/* ===== حفظ عند الإغلاق ===== */
+window.addEventListener('beforeunload',()=>{
+    syncCellsToCache();
+    // احفظ دائماً في localStorage (ضمان بقاء التغييرات حتى لو انقطع الإنترنت)
+    if(cache[activeTable]){lsSaveData(activeTable,cache[activeTable]);}
+    // حاول الحفظ في Firebase أيضاً (إذا متصل)
+    if(cache[activeTable]&&isConnected){
+        const cols=getEditableColumns(activeTable);
+        const upd={};
+        for(let r=1;r<=ROWS_COUNT;r++){if(!cache[activeTable][r])continue;cols.forEach(c=>{upd[r+'/'+c]=cache[activeTable][r][c];});MI_COLS.forEach(mc=>{upd[r+'/'+mc]=cache[activeTable][r][mc]||'';});}
+        db.ref(fbTablesPath(activeTable)).update(upd);
+    }else if(cache[activeTable]){
+        // أضف الفصل لقائمة المعلقة
+        lsAddPending(activeTable);
+    }
+});
+
+/* ===== Enter للدخول ===== */
+document.getElementById('loginInput').addEventListener('keydown',e=>{if(e.key==='Enter')handleLogin();});
+setTimeout(()=>document.getElementById('loginInput').focus(),300);
+// طبّق اللغة المحفوظة عند تحميل الصفحة
+setLang(currentLang);
+</script>
+</body>
+</html>
